@@ -25,4 +25,6 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: python core/base/sync/tools/check_markdown.py --summary
       - run: python tools/private_scan.py --history
-      - run: dotnet test core/csharp/sync/tools/CSharpStyleCheck.Tests
+      - run: python tools/render_example.py "$RUNNER_TEMP/shop"
+      - run: dotnet test tools/CSharpStyleCheck.Tests
+        working-directory: ${{ runner.temp }}/shop

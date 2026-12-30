@@ -65,5 +65,6 @@ python core/base/sync/tools/check_markdown.py --summary
 python tools/private_scan.py
 ```
 
-Змінено `core/csharp/sync/tools/` — ще `dotnet test` у `CSharpStyleCheck.Tests`; змінено `*.sh` — `sh -n`.
+Змінено `core/csharp/` — ще `python tools/render_example.py <порожня тека>` і в ній `dotnet test tools/CSharpStyleCheck.Tests`:
+у самому `core/` проєкт не збирається. Змінено `*.sh` — `sh -n`.
 Наприкінці відповіді — що перевірено, а що ні.
