@@ -1,11 +1,11 @@
-# Керований файл Harness: у проєкті не правити.
-"""Переносить файли C# за планом (A2): тека, простір імен (S3) і `using` у всьому рішенні.
+# Managed Harness file: do not edit in the project.
+"""Moves C# files by a plan (A2): folder, namespace (S3) and `using` across the whole solution.
 
-План — рядок на файл: «старий шлях», пробіл, «новий шлях» від кореня репозиторію; порожні рядки й рядки
-з `#` пропускаються. Корінь простору імен — `RootNamespace` найближчого вгору `.csproj`, інакше — назва цього файлу.
-Тіла файлів не змінюються. Кожен файл отримує `using` лише тих нових просторів імен, чиї типи чи розширення він згадує.
+A plan is one line per file: "old path", a space, "new path" from the repository root; empty lines and lines
+starting with `#` are skipped. The namespace root is `RootNamespace` of the nearest `.csproj` upwards, else its name.
+File bodies are unchanged. Each file gets `using` only for the new namespaces whose types or extensions it mentions.
 
-Виклик: `python tools/move_to_subcase.py <план> [--dry-run]`.
+Run: `python tools/move_to_subcase.py <plan> [--dry-run]`.
 """
 
 import os.path
@@ -54,7 +54,7 @@ def build_namespace(path: str) -> str:
     folder = Path(path).parent
     project = find_project(folder)
     if project is None:
-        raise SystemExit(f"[ПЛАН] над {path} немає жодного .csproj")
+        raise SystemExit(f"[PLAN] no .csproj above {path}")
     declared = ROOT_NAMESPACE.search(project.read_text(encoding="utf-8-sig"))
     root = declared.group(1) if declared else project.stem
     return ".".join([root, *folder.relative_to(project.parent.relative_to(ROOT)).parts])
@@ -72,15 +72,15 @@ def list_names(text: str) -> set[str]:
 
 
 def check_plan(plan: dict[str, str]) -> list[str]:
-    problems = [f"немає файла: {old}" for old in plan if not (ROOT / old).is_file()]
+    problems = [f"file not found: {old}" for old in plan if not (ROOT / old).is_file()]
     targets = list(plan.values())
-    problems += [f"одна ціль для кількох файлів: {new}" for new in set(targets) if targets.count(new) > 1]
-    problems += [f"ціль уже існує: {new}" for new in targets if (ROOT / new).exists() and new not in plan]
+    problems += [f"one target for several files: {new}" for new in set(targets) if targets.count(new) > 1]
+    problems += [f"target already exists: {new}" for new in targets if (ROOT / new).exists() and new not in plan]
     return problems
 
 
 def list_project_links(plan: dict[str, str]) -> list[str]:
-    """Посилання на перенесені файли у `.csproj` інструмент не править, а лише показує."""
+    """The tool does not edit references to moved files in `.csproj`, only shows them."""
     links = []
     for project in list_tracked("*.csproj"):
         text = (ROOT / project).read_text(encoding="utf-8-sig").replace("\\", "/")
@@ -95,7 +95,7 @@ def sort_key(name: str) -> tuple[bool, str]:
 
 
 def rewrite(text: str, old: str, new: str, homes: Homes) -> str:
-    """`homes` — простір імен до перенесення → назва → куди переїхали її оголошення: `MapToModel` є в кількох маперах."""
+    """`homes` — namespace before the move → name → where its declarations went: `MapToModel` is in several mappers."""
     if old != new:
         text = NAMESPACE.sub(f"namespace {new};", text, count=1)
     usings = USING.findall(text)
@@ -128,7 +128,7 @@ def main() -> int:
     plan = read_plan(Path(sys.argv[1]))
     problems = check_plan(plan)
     if problems:
-        print("\n".join(f"[ПЛАН] {problem}" for problem in problems))
+        print("\n".join(f"[PLAN] {problem}" for problem in problems))
         return 1
 
     texts = {path: (ROOT / path).read_bytes().decode("utf-8") for path in list_sources()}
@@ -142,9 +142,9 @@ def main() -> int:
                 homes[spaces[path]].setdefault(name, set()).add(moved[path])
     results = {path: rewrite(text, spaces[path], moved[path], homes) for path, text in texts.items()}
     changed = [path for path in texts if results[path] != texts[path] or path in plan]
-    print(f"Файлів перенесено: {len(plan)}, змінено: {len(changed)}, просторів імен: {len(touched)}")
+    print(f"Files moved: {len(plan)}, changed: {len(changed)}, namespaces: {len(touched)}")
     for link in list_project_links(plan):
-        print(f"[ПРОЄКТ] виправити вручну: {link}")
+        print(f"[PROJECT] fix manually: {link}")
     if "--dry-run" in sys.argv:
         return 0
 

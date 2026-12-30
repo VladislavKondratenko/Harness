@@ -3,40 +3,53 @@ name: harness-build
 description: Write or change a rule, skill, agent, check tool or module in core/. Use when the user gives a remark that should become a shared rule, asks for a new agent or skill for the projects, or says "додай правило", "зроби агента", "новий модуль".
 ---
 
-# Побудувати частину harness
+# Build a part of the harness
 
-Формат ядра, змінні й номери — `docs/harness-format.md`. Прочитай сусідній файл того самого виду й тримайся його будови.
+Core format, language, variables and numbers: `docs/harness-format.md`. Read a neighboring file of the same kind and
+keep to
+its structure.
 
-## Що саме створювати
+## What to create
 
-Бери перше, чого вистачить:
+Take the first that is enough:
 
-1. **Перевірка** (`.editorconfig`, лінтер, скрипт) — коли порушення бачить машина. Надійніша за текст і не коштує контексту.
-2. **Правило** `docs/engineering/` — рішення, яке перевіряє людина чи рев'юер.
-3. **Скіл** — послідовність дій, яку повторюють; вантажиться лише за потреби.
-4. **Агент** — та сама робота багато разів з окремим контекстом і чітким звітом.
-5. **Рядок у `CLAUDE.md` проєкту** — лише те, що потрібно в кожній розмові.
+1. **Check** (`.editorconfig`, linter, script) — when a machine can see the violation. More reliable than text and
+   costs no context.
+2. **Rule** in `docs/engineering/` — a decision checked by the user or a reviewer.
+3. **Skill** — a repeated sequence of actions; loaded only when needed.
+4. **Agent** — the same work many times, with its own context and a clear report.
+5. **Line in the project's `CLAUDE.md`** — only what every conversation needs.
 
-Разовий випадок правилом не стає.
+A one-off case does not become a rule.
 
-Чи потрібна частина і яка — вирішуєш ти з людиною. Мале пиши сам; велику частину або кілька незалежних віддай `harness-writer`.
+You and the user decide whether a part is needed and which kind. Write small ones yourself; give a large part or several
+independent ones to `harness-writer`.
 
-## Як писати
+## How to write
 
-- **Правило**: номер, назва-вимога, межа, дата, якщо народилося із зауваження. Причина — одним реченням, коли вона неочевидна.
-  Приклад — коли без нього можна зрозуміти двояко. Одне правило живе в одному місці, решта посилається на номер.
-- **Скіл**: `description` англійською каже, *що* робить і *коли* кликати, зі словами, якими це просить людина. Тіло — кроки, рішення,
-  команди; довідкове — окремим файлом поруч.
-- **Агент**: одна роль; у frontmatter `model`, `effort` і явний `tools`. У тексті: що прочитати, межі, коли зупинитись і повернути
-  питання, ворота, формат звіту. Агент розмови не бачить: усе потрібне має бути в ньому або в постановці.
-- **Інструмент**: без залежностей поза стеком модуля, своє для проєкту — через змінну чи файл `*.local.*`, з тестом.
-- Скіл і агент ядра починаються з указівки прочитати доповнення проєкту, якщо воно є.
+- **Rule**: number, name as a requirement, boundary, date if it came from a remark. The reason in one sentence when it
+  is not
+  obvious. An example when the rule could be read two ways without it. A rule lives in one place, others refer to its
+  number.
+- **Skill**: `description` in English says *what* it does and *when* to call it, with the words the user says, in
+  Ukrainian.
+  The body holds steps, decisions, commands; reference material goes to a separate file next to it.
+- **Agent**: one role; `model`, `effort` and explicit `tools` in the frontmatter. In the text: what to read, limits,
+  when to
+  stop and return a question, gates, report format. An agent does not see the conversation: everything it needs is in
+  it or
+  in the brief.
+- **Tool**: no dependencies outside the module's stack, project specifics through a variable or a `*.local.*` file,
+  with a test.
+- Core skills and agents start by telling to read the project supplement, if present.
 
-`sync` чи `seed`: якщо проєкт неминуче правитиме файл — `seed`, інакше `sync`.
+`sync` or `seed`: if the project will inevitably edit the file, `seed`; otherwise `sync`.
 
-Новий модуль — тека `core/<назва>/` і рядок у `CLAUDE.md`, коли частина потрібна не всім проєктам з наявним модулем.
+A new module is a folder `core/<name>/` and a line in `CLAUDE.md`, when not every project with an existing module
+needs the part.
 
-## Перевірка
+## Check
 
-Ворота з `CLAUDE.md`. Скіл чи агент випробуй на справжній задачі одного проєкту до розсилки; не випробував — скажи це у звіті.
-Потім `harness-sync`.
+The gates from `CLAUDE.md`. Try a skill or agent on a real task in one project before rolling it out; if you did not,
+say so in
+the report. Then `harness-sync`.

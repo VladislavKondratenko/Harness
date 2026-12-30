@@ -1,4 +1,4 @@
-# Підключені проєкти й усе, що з них видно, — лише локально. Репозиторій публічний.
+# Connected projects and everything visible from them stay local. The repository is public.
 /projects.local.json
 /private/
 .claude/settings.local.json

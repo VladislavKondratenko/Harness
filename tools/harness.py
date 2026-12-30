@@ -1,4 +1,4 @@
-"""Синхронізація ядра (core/) з підключеними проєктами. Лише стандартна бібліотека Python 3.12+."""
+"""Syncs core/ with the connected projects. Python 3.12+ standard library only."""
 
 import argparse
 import difflib
@@ -13,15 +13,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LOCK_PATH = ".claude/harness.lock.json"
 PLACEHOLDER = re.compile(r"@@([A-Za-z]+)@@")
-# Де в проєкті живе harness: за цими шляхами шукаємо нові правки.
+# Where the harness lives in a project: new edits are looked for under these paths.
 HARNESS_PATHS = [".claude", ".githooks", ".editorconfig", "CLAUDE.md", "docs/engineering", "tools"]
 SKIPPED_DIRS = {"bin", "obj", "__pycache__", "node_modules"}
-# Ці стани apply не чіпає сам: у файлі проєкту є те, чого немає в ядрі.
+# apply never touches these states by itself: the project file has something the core lacks.
 BLOCKED = {"modified", "diverged", "removed-modified"}
 
 
 class HarnessError(Exception):
-    """Помилка, яку показуємо людині без стека."""
+    """An error shown to the user without a stack trace."""
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ class Item:
 def load_projects(registry: Path) -> dict:
     if not registry.exists():
         raise HarnessError(
-            f"Немає {registry.name}: скопіюй .claude/skills/harness-connect-project/projects.example.json"
+            f"{registry.name} is missing: copy .claude/skills/harness-connect-project/projects.example.json"
         )
     data = json.loads(registry.read_text(encoding="utf-8"))
     return {
@@ -66,24 +66,24 @@ def substitute(text: str, variables: dict, source: str) -> str:
     def replace(match: re.Match) -> str:
         key = match[1]
         if key not in variables:
-            raise HarnessError(f"{source}: немає змінної @@{key}@@")
+            raise HarnessError(f"{source}: unknown variable @@{key}@@")
         return variables[key]
 
     return PLACEHOLDER.sub(replace, text)
 
 
 def target_path(relative: Path, variables: dict) -> str:
-    # `dot-claude` замість `.claude`: інакше Claude Code вважав би шаблони скілами цього репозиторію.
+    # `dot-claude` instead of `.claude`: otherwise Claude Code would load the templates as this repository's skills.
     parts = ["." + part[4:] if part.startswith("dot-") else part for part in relative.parts]
     return substitute("/".join(parts), variables, str(relative))
 
 
 def render(core: Path, project: Project, kind: str) -> dict:
-    """Повертає {шлях у проєкті: текст} для sync або seed усіх модулів проєкту."""
+    """Returns {path in the project: text} for sync or seed of all the project's modules."""
     result = {}
     for module in project.modules:
         if not (core / module).is_dir():
-            raise HarnessError(f"{project.name}: немає модуля core/{module}")
+            raise HarnessError(f"{project.name}: no module core/{module}")
         base = core / module / kind
         for file in sorted(base.rglob("*")):
             relative = file.relative_to(base)
@@ -93,7 +93,7 @@ def render(core: Path, project: Project, kind: str) -> dict:
             if path in project.exclude:
                 continue
             if path in result:
-                raise HarnessError(f"{path}: файл є у двох модулях")
+                raise HarnessError(f"{path}: the file is in two modules")
             result[path] = substitute(read(file), project.variables, str(relative))
     return result
 
@@ -123,7 +123,7 @@ def classify(current: str | None, wanted: str, locked: str | None) -> str:
 
 def inspect(core: Path, project: Project, root: Path) -> list:
     if not root.is_dir():
-        raise HarnessError(f"{project.name}: немає теки {root}")
+        raise HarnessError(f"{project.name}: no folder {root}")
     lock = load_lock(root)
     wanted = render(core, project, "sync")
     items = []
@@ -149,21 +149,21 @@ def dirty_paths(root: Path) -> set:
     command = ["git", "-C", str(root), "-c", "core.quotePath=false", "status", "--porcelain", "-z", "-uall", "--no-renames"]
     result = subprocess.run(command, capture_output=True)
     if result.returncode:
-        raise HarnessError(f"{root}: не репозиторій git")
+        raise HarnessError(f"{root}: not a git repository")
     return {entry[3:] for entry in result.stdout.decode("utf-8").split("\0") if entry}
 
 
 def apply(core: Path, project: Project, root: Path, take_core: set, dry_run: bool) -> list:
-    """Оновлює файли проєкту. Повертає пропущені: їх треба спершу звести вручну."""
+    """Updates the project's files. Returns the skipped ones: they must be merged by hand first."""
     items = inspect(core, project, root)
     unknown = take_core - {item.path for item in items}
     if unknown:
-        raise HarnessError(f"--take-core: ядро не керує {', '.join(sorted(unknown))}")
+        raise HarnessError(f"--take-core: the core does not manage {', '.join(sorted(unknown))}")
     skipped = [item for item in items if item.state in BLOCKED and item.path not in take_core]
     changed = [item for item in items if item.state != "current" and item not in skipped]
     dirty = dirty_paths(root) & {item.path for item in changed}
     if dirty:
-        raise HarnessError(f"{project.name}: незакомічені зміни в {', '.join(sorted(dirty))}")
+        raise HarnessError(f"{project.name}: uncommitted changes in {', '.join(sorted(dirty))}")
     if dry_run:
         return skipped
     lock = load_lock(root)
@@ -181,7 +181,7 @@ def apply(core: Path, project: Project, root: Path, take_core: set, dry_run: boo
 
 
 def seed(core: Path, project: Project, root: Path) -> list:
-    """Створює заготовки, яких у проєкті ще немає; наявних не чіпає ніколи."""
+    """Creates seed files the project does not have yet; never touches existing ones."""
     created = []
     for path, content in render(core, project, "seed").items():
         if not (root / path).exists():
@@ -191,7 +191,7 @@ def seed(core: Path, project: Project, root: Path) -> list:
 
 
 def list_news(project: Project) -> str:
-    """Коміти в harness проєкту після останнього збирання (поле collected реєстру)."""
+    """Commits to the project's harness since the last collection (the registry's collected field)."""
     span = f"{project.collected}..{project.source}" if project.collected else project.source
     command = ["git", "-C", str(project.root), "log", "--no-merges", "--date=short", "--stat=100", "--format=%n%h %cd %s"]
     result = subprocess.run([*command, span, "--", *HARNESS_PATHS], capture_output=True)
@@ -223,22 +223,22 @@ def print_diff(root: Path, items: list, paths: list) -> None:
 def parse_arguments(arguments: list) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    status = commands.add_parser("status", help="стан файлів у проєктах")
+    status = commands.add_parser("status", help="file states in the projects")
     status.add_argument("projects", nargs="*")
     status.add_argument("-v", "--verbose", action="store_true")
-    news = commands.add_parser("news", help="нові коміти в harness проєктів")
+    news = commands.add_parser("news", help="new commits to the projects' harness")
     news.add_argument("projects", nargs="*")
-    diff = commands.add_parser("diff", help="різниця між проєктом і ядром")
+    diff = commands.add_parser("diff", help="difference between the project and the core")
     diff.add_argument("projects", nargs=1)
     diff.add_argument("paths", nargs="*")
-    update = commands.add_parser("apply", help="оновити проєкти з ядра")
+    update = commands.add_parser("apply", help="update the projects from the core")
     update.add_argument("projects", nargs="+")
-    update.add_argument("--take-core", action="append", default=[], metavar="ШЛЯХ", help="замінити версію проєкту")
+    update.add_argument("--take-core", action="append", default=[], metavar="PATH", help="replace the project's version")
     update.add_argument("--dry-run", action="store_true")
-    starter = commands.add_parser("seed", help="створити відсутні заготовки")
+    starter = commands.add_parser("seed", help="create missing seed files")
     starter.add_argument("projects", nargs=1)
     for command in (status, diff, update, starter):
-        command.add_argument("--into", type=Path, help="worktree проєкту замість його основної теки")
+        command.add_argument("--into", type=Path, help="a worktree of the project instead of its main folder")
     return parser.parse_args(arguments)
 
 
@@ -246,13 +246,13 @@ def run(options: argparse.Namespace, projects: dict, core: Path) -> int:
     names = options.projects or list(projects)
     unknown = [name for name in names if name not in projects]
     if unknown:
-        raise HarnessError(f"Невідомий проєкт: {', '.join(unknown)}")
+        raise HarnessError(f"Unknown project: {', '.join(unknown)}")
     if options.command == "news":
         for name in names:
-            print(f"== {name}: {list_news(projects[name]) or 'нового немає'}\n")
+            print(f"== {name}: {list_news(projects[name]) or 'nothing new'}\n")
         return 0
     if options.into and len(names) > 1:
-        raise HarnessError("--into діє лише для одного проєкту")
+        raise HarnessError("--into works for one project only")
     blocked = False
     for project in (projects[name] for name in names):
         root = options.into or project.root
@@ -261,12 +261,12 @@ def run(options: argparse.Namespace, projects: dict, core: Path) -> int:
         elif options.command == "diff":
             print_diff(root, inspect(core, project, root), options.paths)
         elif options.command == "seed":
-            print("\n".join(seed(core, project, root)) or "усі заготовки вже є")
+            print("\n".join(seed(core, project, root)) or "all seed files already exist")
         else:
             skipped = apply(core, project, root, set(options.take_core), options.dry_run)
             print_items(project, inspect(core, project, root), True)
             if skipped:
-                print(f"{project.name}: пропущено {len(skipped)}, спершу зведи їх (скіл harness-collect)")
+                print(f"{project.name}: skipped {len(skipped)}, merge them first (skill harness-collect)")
             blocked = blocked or bool(skipped)
     return 2 if blocked else 0
 

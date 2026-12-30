@@ -1,64 +1,72 @@
-# Формат ядра
+# Core format
 
-Як улаштовано `core/` і як спільне співіснує зі своїм у кожному проєкті.
+How `core/` is built and how shared files coexist with each project's own.
 
-## Модулі
+## Modules
 
-`core/<модуль>/sync/` — керовані файли: проєкт отримує їх цілком, руками в проєкті їх не правлять.
-`core/<модуль>/seed/` — заготовки: створюються один раз, якщо файлу немає, далі належать проєктові.
+`core/<module>/sync/` — managed files: a project receives them whole and does not edit them by hand.
+`core/<module>/seed/` — starter files: created once if missing, then owned by the project.
 
-Проєкт перелічує потрібні модулі в реєстрі `projects.local.json`. Шлях після `sync/` чи `seed/` — шлях у проєкті;
-`dot-` на початку імені стає крапкою (`dot-claude/` → `.claude/`), бо справжню `.claude/` у підтеці Claude Code
-прочитав би як власні скіли цього репозиторію. Один файл — лише в одному модулі.
+A project lists its modules in the registry `projects.local.json`. The path after `sync/` or `seed/` is the path in the
+project; a leading `dot-` in a name becomes a dot (`dot-claude/` → `.claude/`), because Claude Code would read a real
+`.claude/` in a subfolder as this repository's own skills. A file belongs to one module only.
 
-## Змінні
+## Variables
 
-Підставляються в текст і в шлях:
+Substituted in text and in paths:
 
-| Змінна | Що це | Приклад |
+| Variable | Meaning | Example |
 | --- | --- | --- |
-| `prefix` | префікс скілів і агентів | `shop` |
-| `Project` | корінь простору імен C# | `Shop` |
-| `PREFIX` | префікс змінних середовища | `SHOP` |
-| `solution` | файл рішення | `Shop.slnx` |
-| `branch` | гілка, від якої беруть роботу | `main` |
+| `prefix` | prefix of skills and agents | `shop` |
+| `Project` | root C# namespace | `Shop` |
+| `PREFIX` | prefix of environment variables | `SHOP` |
+| `solution` | solution file | `Shop.slnx` |
+| `branch` | branch that work starts from | `main` |
 
-У файлі ядра змінну пишуть між подвійними `@`. Невідома змінна — помилка, а не порожній рядок.
+In a core file a variable is written between double `@`. An unknown variable is an error, not an empty string.
 
-## Своє в проєкті
+## Language
 
-Керований файл не містить нічого про конкретний проєкт. Відмінності живуть поруч, у `docs/engineering/local/`:
+- Everything agents read is English: rules, skills, agents, `CLAUDE.md`, comments in code, tool messages, agent reports.
+- Ukrainian: conversation with the user, UI texts, exception messages shown to people, documents people read (intent,
+  roadmap, architecture, runbooks, stage reports, step descriptions, design briefs, decision log) and their templates.
+- `description` of a skill keeps the phrases the user says, in Ukrainian: they trigger it.
 
-| Керований файл | Доповнення проєкту |
+## What belongs to a project
+
+A managed file says nothing about a specific project. Differences live next to it, in `docs/engineering/local/`:
+
+| Managed file | Project supplement |
 | --- | --- |
-| `docs/engineering/<назва>.md` | `docs/engineering/local/<назва>.md` |
-| `.claude/skills/<prefix>-<скіл>/SKILL.md` | `docs/engineering/local/skill-<скіл>.md` |
-| `.claude/agents/<prefix>-<агент>.md` | `docs/engineering/local/agent-<агент>.md` |
+| `docs/engineering/<name>.md` | `docs/engineering/local/<name>.md` |
+| `.claude/skills/<prefix>-<skill>/SKILL.md` | `docs/engineering/local/skill-<skill>.md` |
+| `.claude/agents/<prefix>-<agent>.md` | `docs/engineering/local/agent-<agent>.md` |
 
-- Доповнення посилається на номер правила (`S13`): уточнює його або прямо пише, що воно тут не діє, і чому.
-- Є суперечність — діє доповнення. Файлу немає — діє лише ядро.
-- Своє правило проєкту має номер із префіксом `L` (`LS1`, `LA1`), щоб не збігтися з майбутнім номером ядра.
-- Кожен керований скіл і агент на початку велить прочитати своє доповнення, якщо воно є.
+- A supplement refers to a rule number (`S13`): it refines the rule or says plainly that it does not apply here, and
+  why.
+- On conflict the supplement wins. No supplement — only the core applies.
+- A project's own rule has a number with the prefix `L` (`LS1`, `LA1`), so it never collides with a future core number.
+- Every managed skill and agent starts by telling to read its supplement, if present.
 
-## Номери правил
+## Rule numbers
 
-`A*` архітектура, `C*` принципи, `S*`/`T*` C# і тести, `W*`/`WT*` React, `P*`/`PT*` Python, `RS*`/`RT*` Rust,
-`MR*`/`MT*` мобільний застосунок, `PB*` Protobuf, `UX*` дизайн, `O*` оркестрація, `G*` Git, `DOC*` документація, `CI*`
-пайплайни, `K*` кластер. Номер не змінюють і не використовують удруге: на нього посилаються проєкти. Скасоване правило
-лишає рядок «скасовано».
+`A*` architecture, `C*` principles, `S*`/`T*` C# and tests, `W*`/`WT*` React, `P*`/`PT*` Python, `RS*`/`RT*` Rust,
+`MR*`/`MT*` mobile app, `PB*` Protobuf, `UX*` design, `O*` orchestration, `G*` Git, `DOC*` documentation, `CI*`
+pipelines, `K*` cluster. A number is never changed or reused: projects refer to it. A cancelled rule leaves a line
+"cancelled".
 
 ## Lock
 
-`.claude/harness.lock.json` у проєкті комітиться й зберігає хеш кожного керованого файлу на мить оновлення:
+`.claude/harness.lock.json` in a project is committed and stores the hash of every managed file at update time:
 
-| Стан | Що сталося | Що робить `apply` |
+| State | What happened | What `apply` does |
 | --- | --- | --- |
-| `current` | збігається з ядром | нічого |
-| `new`, `deleted` | файлу в проєкті немає | створює |
-| `outdated` | змінилося ядро | оновлює |
-| `modified` | файл змінили в проєкті | пропускає |
-| `diverged` | файл був до підключення й відрізняється | пропускає |
-| `removed` | ядро файл прибрало | видаляє |
-| `removed-modified` | ядро прибрало, а в проєкті правили | пропускає |
+| `current` | matches the core | nothing |
+| `new`, `deleted` | the project has no such file | creates |
+| `outdated` | the core changed | updates |
+| `modified` | the file was changed in the project | skips |
+| `diverged` | the file existed before connecting and differs | skips |
+| `removed` | the core dropped the file | deletes |
+| `removed-modified` | the core dropped it, the project had edited it | skips |
 
-Пропущене спершу зводять (скіл `harness-collect`), потім передають із `--take-core <шлях>`.
+Merge what was skipped first (skill `harness-collect`), then hand it over with `--take-core <path>`.

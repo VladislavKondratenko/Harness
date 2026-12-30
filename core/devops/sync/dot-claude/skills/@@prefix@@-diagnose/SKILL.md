@@ -1,60 +1,60 @@
 ---
 name: @@prefix@@-diagnose
 description: Read-only diagnosis of the server and k3s cluster — pods in CrashLoopBackOff or Pending, OOMKilled, memory or disk pressure, site not reachable through the tunnel or ingress, GitOps out of sync, node or hardware health. Uses only reading commands (kubectl get/describe/logs/top/events, journalctl, free, df); returns the cause and a proposed fix that the user approves. Use when something on the server or in the cluster misbehaves.
-argument-hint: "Що не так, напр. 'под orders у CrashLoopBackOff'"
+argument-hint: "What is wrong, e.g. 'the orders pod is in CrashLoopBackOff'"
 user-invocable: true
 ---
 
-# Діагностика сервера й кластера (лише читання)
+# Server and cluster diagnosis (read only)
 
-> Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-diagnose.md`, якщо є: за суперечності діє
-> доповнення.
+> Managed Harness file. First read the supplement `docs/engineering/local/skill-diagnose.md`, if present; it wins on
+> conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Як підключитися до сервера — у доповненні або в `CLAUDE.md` проєкту; немає — спитай, не вгадуй. Нічого не змінюй: ні
-в кластері, ні в системі, ні у файлах. Фікс пропонуєш, застосовують за словом людини — через Git (K1, K3) або руками
-після `kubectl diff` (K2).
+How to connect to the server is in the supplement or in the project's `CLAUDE.md`; if neither, ask, do not guess. Change
+nothing: neither in the cluster, nor in the system, nor in files. You propose a fix; it is applied on the user's word,
+through Git (K1, K3) or by hand after `kubectl diff` (K2).
 
-## Команди
+## Commands
 
-Дозволено:
+Allowed:
 
-- `kubectl get|describe|logs|top|events|diff|auth can-i`, `kubectl get ... -o yaml` — крім Secret-ів: їхнього вмісту
-  не читати й не друкувати (K4);
-- `systemctl status`, `journalctl -u <юніт> --since ...`, `free -h`, `df -h`, `du -sh`, `uptime`, `sensors`,
+- `kubectl get|describe|logs|top|events|diff|auth can-i`, `kubectl get ... -o yaml`, except Secrets: do not read or
+  print their contents (K4);
+- `systemctl status`, `journalctl -u <unit> --since ...`, `free -h`, `df -h`, `du -sh`, `uptime`, `sensors`,
   `ss -ltnp`, `crictl ps|logs|images`;
-- `sudo -n` — лише для читання і лише для команд, на які людина вже дала дозвіл (наприклад, `smartctl -a`).
+- `sudo -n` only for reading and only for commands the user has already permitted (e.g. `smartctl -a`).
 
-Заборонено: `apply`, `delete`, `patch`, `edit`, `rollout`, `scale`, `exec`, `cp`, будь-яке редагування й перезапуск.
+Forbidden: `apply`, `delete`, `patch`, `edit`, `rollout`, `scale`, `exec`, `cp`, any editing and restarting.
 
-У журналах трапляються токени й персональні дані: у звіт — лише потрібний рядок, чутливе замасковане.
+Logs contain tokens and personal data: in the report only the needed line, sensitive parts masked.
 
-## Порядок
+## Procedure
 
-1. Симптом → зріз: `kubectl get nodes,pods -A -o wide`, `kubectl top nodes`, `kubectl top pods -A`,
+1. Symptom → snapshot: `kubectl get nodes,pods -A -o wide`, `kubectl top nodes`, `kubectl top pods -A`,
    `kubectl get events -A --sort-by=.lastTimestamp | tail -40`.
-2. Звузити до об'єкта: `describe` (причина рестартів, `OOMKilled`, `FailedScheduling`, проби), `logs --previous`.
-3. Ресурси: чи впирається под у `limits`, чи вистачає квоти namespace-у, чи нода під `MemoryPressure`/`DiskPressure`
-   (K6–K9).
-4. Вхід ззовні — ланцюжком: DNS → тунель чи проксі → ingress-контролер → Service/Endpoints → под.
-5. Розгортання: що застосував GitOps останнім, чи збігається з Git, чим завершився Job міграцій.
-6. Залізо: живлення, температура, стан дисків.
+2. Narrow to the object: `describe` (restart reason, `OOMKilled`, `FailedScheduling`, probes), `logs --previous`.
+3. Resources: whether the pod hits its `limits`, whether the namespace quota is enough, whether the node is under
+   `MemoryPressure`/`DiskPressure` (K6–K9).
+4. Entry from outside, along the chain: DNS → tunnel or proxy → ingress controller → Service/Endpoints → pod.
+5. Deployment: what GitOps applied last, whether it matches Git, how the migration Job ended.
+6. Hardware: power, temperature, disk state.
 
-## Звіт
+## Report
 
 ```text
-Symptom: <що бачимо>
-Cause: <причина з доказом: команда й рядок виводу>
-Fix: <що змінити — файл у Git (якого репозиторію) чи дія на сервері; команда kubectl diff для перевірки>
-Rollback: <як повернути>
-Needs the user: <яка дія потребує слова людини; або "none">
-Not checked: <що не вдалося перевірити й чому>
+Symptom: <what we see>
+Cause: <cause with evidence: command and output line>
+Fix: <what to change: a file in Git (of which repository) or a server action; kubectl diff command to check>
+Rollback: <how to revert>
+Needs the user: <which action needs the user's word; or "none">
+Not checked: <what could not be checked and why>
 ```
 
-Причина в коді чи образі застосунку — фікс у репозиторії проєкту; скажи, в якому й який файл. Проблема повторюється —
-запропонуй правило.
+Cause in application code or image: the fix is in the project repository; say in which and which file. If the problem
+repeats, propose a rule.

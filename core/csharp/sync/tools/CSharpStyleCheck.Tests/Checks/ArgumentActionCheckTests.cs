@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class ArgumentActionCheckTests
 {
-    [Theory(DisplayName = "Дозволені форми аргументів не дають знахідок")]
+    [Theory(DisplayName = "Allowed argument forms give no findings")]
     [InlineData("Foo(order.Id, rows[index], rows[index + 1], count + 1, index == last);")]
     [InlineData("Foo(-1, nameof(order), typeof(int), default, this, (long)count, string.Empty);")]
     [InlineData("Foo(start.AddMinutes(setup), PeriodEnd(options), order.Lines.Count());")]
@@ -27,7 +27,7 @@ public sealed class ArgumentActionCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Theory(DisplayName = "Дві дії й більше в аргументі дають знахідку на рядку аргументу")]
+    [Theory(DisplayName = "Two or more actions in an argument give a finding on the argument line")]
     [InlineData("names.AddRange(stems.Select(stem => stem.Name));", "S22:1")]
     [InlineData("Assert.True(map.TryGet((a, b), out _));", "S22:1")]
     [InlineData("Assert.True(map.TryGet(Key(a), out _));", "S22:1")]
@@ -52,7 +52,7 @@ public sealed class ArgumentActionCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Theory(DisplayName = "Підстановка рядка: проста чи одна дія дозволені, дві й більше — знахідка")]
+    [Theory(DisplayName = "String interpolation: simple or one action is allowed, two or more is a finding")]
     [InlineData("""Log($"{Compute(a) + 1}");""", "S22:1")]
     [InlineData("""Log($"{(flag ? first : second)}");""", "S22:1")]
     [InlineData("""Log($"{rows.Where(row => row.IsActive).Count()}");""", "S22:1")]
@@ -64,7 +64,7 @@ public sealed class ArgumentActionCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Fact(DisplayName = "Знахідка стоїть на рядку самого аргументу, а не початку виклику")]
+    [Fact(DisplayName = "The finding is on the line of the argument itself, not the start of the call")]
     public void Check_ReportsLineOfArgument()
     {
         string body = """
@@ -78,7 +78,7 @@ public sealed class ArgumentActionCheckTests
         Assert.Equal("S22:3", result);
     }
 
-    [Fact(DisplayName = "Аргументи індексатора й атрибутів не перевіряються")]
+    [Fact(DisplayName = "Indexer and attribute arguments are not checked")]
     public void Check_SkipsIndexersAndAttributes()
     {
         string source = SampleSource.BuildClassSource("[Obsolete(Message + Suffix)] int Read() => rows[Compute(a) + 1];");

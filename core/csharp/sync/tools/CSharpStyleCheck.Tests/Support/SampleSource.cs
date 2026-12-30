@@ -1,6 +1,6 @@
 namespace CSharpStyleCheck.Tests.Support;
 
-/// <summary>Обгортки для фрагментів: перший рядок фрагмента лишається першим рядком файлу, щоб номери рядків збігалися.</summary>
+/// <summary>Wrappers for fragments: the first line of a fragment stays the first line of the file, so numbers match.</summary>
 internal static class SampleSource
 {
     public static string BuildClassSource(string members)

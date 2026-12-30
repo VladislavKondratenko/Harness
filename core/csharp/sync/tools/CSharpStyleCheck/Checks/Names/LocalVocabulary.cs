@@ -1,8 +1,8 @@
 namespace CSharpStyleCheck.Checks.Names;
 
 /// <summary>
-/// Слова одного проєкту понад загальні (C1): дієслова предмета (`ship`) і методи контрактів обробників
-/// (`IToolHandler.HandleAsync`), назву яких задає інтерфейс, а не автор реалізації.
+/// Words of one project beyond the common ones (C1): domain verbs (`ship`) and handler contract methods
+/// (`IToolHandler.HandleAsync`), whose name is set by the interface, not by the implementer.
 /// </summary>
 internal sealed record class LocalVocabulary
 {

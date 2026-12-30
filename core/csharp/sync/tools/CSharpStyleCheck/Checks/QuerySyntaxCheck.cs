@@ -4,11 +4,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CSharpStyleCheck.Checks;
 
-/// <summary>S35: LINQ пишемо ланцюжком методів, а не синтаксисом запитів.</summary>
+/// <summary>S35: LINQ is written as a method chain, not with query syntax.</summary>
 internal sealed class QuerySyntaxCheck : IStyleCheck
 {
     private const string Rule = "S35";
-    private const string Message = "синтаксис запитів LINQ (`from … in`): запиши ланцюжком методів";
+    private const string Message = "LINQ query syntax (`from … in`): write it as a method chain";
 
     public IEnumerable<Finding> Check(SourceFile file)
     {

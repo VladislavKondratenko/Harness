@@ -1,8 +1,8 @@
 namespace CSharpStyleCheck.Checks.Arguments;
 
 /// <summary>
-/// Файли, де S22 не перевіряється всередині тіл лямбд: запити EF не можна розривати на змінні (дерево виразів),
-/// а лямбди-білдери бібліотек у налаштуваннях вкладені за задумом API. Набір правити лише тут.
+/// Files where S22 is not checked inside lambda bodies: EF queries cannot be broken into variables (expression tree),
+/// and library builder lambdas in configuration are nested by API design. Edit the set only here.
 /// </summary>
 internal static class LambdaBodyExemptFiles
 {

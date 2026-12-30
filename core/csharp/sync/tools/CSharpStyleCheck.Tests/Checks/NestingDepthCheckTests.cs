@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class NestingDepthCheckTests
 {
-    [Theory(DisplayName = "Третій рівень вкладених блоків керування — знахідка на рядку цього блоку")]
+    [Theory(DisplayName = "A third level of nested control blocks is a finding on that block's line")]
     [InlineData("if (a) { foreach (int item in items) { Use(item); } }", "")]
     [InlineData("if (a) { if (b) { if (c) { Use(); } } }", "S12:1")]
     [InlineData("if (a) { if (b) { if (c) { if (d) { Use(); } } } }", "S12:1")]
@@ -22,7 +22,7 @@ public sealed class NestingDepthCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Fact(DisplayName = "Знахідка — на третьому блоці, а не на початку методу")]
+    [Fact(DisplayName = "The finding is on the third block, not at the start of the method")]
     public void Check_ReportsLineOfDeepStatement()
     {
         string body = """
@@ -43,7 +43,7 @@ public sealed class NestingDepthCheckTests
         Assert.Equal("S12:5", result);
     }
 
-    [Fact(DisplayName = "Ланцюжок else if не збільшує вкладеність")]
+    [Fact(DisplayName = "An else if chain does not increase nesting")]
     public void Check_DoesNotDeepenElseIfChain()
     {
         string body = """
@@ -69,7 +69,7 @@ public sealed class NestingDepthCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Fact(DisplayName = "Тіло лямбди рахується окремою одиницею з нуля")]
+    [Fact(DisplayName = "A lambda body counts as a separate unit from zero")]
     public void Check_CountsLambdaBodyIndependently()
     {
         string body = """
@@ -93,7 +93,7 @@ public sealed class NestingDepthCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Fact(DisplayName = "Локальна функція рахується окремою одиницею з нуля")]
+    [Fact(DisplayName = "A local function counts as a separate unit from zero")]
     public void Check_CountsLocalFunctionIndependently()
     {
         string body = """

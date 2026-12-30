@@ -3,101 +3,122 @@ name: harness-connect-project
 description: Build the first harness for a project and connect it to this repository - understand what the project is for and what its goals are, interview the user about whatever is missing, agree on modules, rules, MCP servers and tools, install a minimal harness, and schedule a review after the first real work. Also brings an existing project's rules under management. Use when the user says "підключи проєкт", "зроби harness для нового проєкту", "додай проєкт у harness".
 ---
 
-# Побудувати harness для проєкту
+# Build a harness for a project
 
-Harness існує заради цілей проєкту. Спершу зрозумій, що і для чого будують, потім обери найменше, що цьому допоможе. Набір шаблонів
-«про всяк випадок» шкодить: агенти читають зайве й виконують правила, які тут нічого не дають.
+A harness exists for the project's goals. First understand what is being built and why, then choose the least that
+helps. A set of
+templates "just in case" does harm: agents read the unnecessary and follow rules that give nothing here.
 
-## 1. Зрозуміти проєкт
+## 1. Understand the project
 
-Прочитай, що вже є: README, опис ідеї, документи, код, історію git, наявні `CLAUDE.md` і `.claude/`. Заповни бриф:
+Read what already exists: README, idea description, documents, code, git history, existing `CLAUDE.md` and `.claude/`.
+Fill in the
+project brief:
 
-| Питання | На що впливає |
+| Question | What it affects |
 | --- | --- |
-| Що це, для кого, який результат вважаємо успіхом? | `CLAUDE.md`, на що дивиться рев'ю |
-| Стадія: ідея, дослід, прототип, продукт із користувачами? | скільки процесу й воріт потрібно |
-| Скільки житиме й чи зміниться обсяг? | межі, архітектурні правила |
-| Стек: вирішено чи обираємо? | модулі, виконавці |
-| Хто працює: одна людина, команда, дизайнер, інші агенти? | гілки, власники, `pipeline`, `design` |
-| Що тут найдорожча помилка: гроші, дані, безпека, час, хибний висновок? | ворота, рев'ю, що лише за словом людини |
-| Де працює й хто розгортає? | `services`, `devops`, секрети |
-| Які зовнішні системи потрібні агентам? | MCP й інструменти (крок 3) |
-| Чого проєкт свідомо не робить? | межі, щоб агенти не вигадували |
+| What is it, for whom, what result counts as success? | `CLAUDE.md`, what the review looks at |
+| Stage: idea, experiment, prototype, product with users? | how much process and how many gates |
+| How long will it live, will the scope change? | boundaries, architecture rules |
+| Stack: decided or being chosen? | modules, implementers |
+| Who works: one person, a team, a designer, other agents? | branches, owners, `pipeline`, `design` |
+| What is the most expensive mistake: money, data, security, time, a wrong conclusion? | gates, review, what needs the user's word |
+| Where does it run and who deploys? | `services`, `devops`, secrets |
+| Which external systems do agents need? | MCP and tools (step 3) |
+| What does the project deliberately not do? | boundaries, so that agents do not invent |
 
-Відповідь, яку видно з файлів, не питай, а покажи як припущення. Решту спитай: до чотирьох питань за раз, найвпливовіші першими, з
-варіантами й рекомендацією. Немає цілі або результату — далі не йди: harness без них буде вгадуванням. Решта невідомого — у бриф як
-відкрите питання.
+Do not ask what the files already answer: show it as an assumption. Ask the rest, up to four questions at a time, the
+most
+influential first, with options and a recommendation. Without a goal or a result do not go further: a harness without
+them is
+guesswork. Other unknowns go into the brief as open questions.
 
-Глобальну архітектуру й System Design визначає людина. Немає їх — запиши питанням, а не пропонуй готову схему.
+The user defines the global architecture and System Design. If they are missing, write that down as a question instead
+of
+proposing a ready scheme.
 
-Бриф збережи в `private/projects/<проєкт>.md`: він про чужий проєкт, у публічний репозиторій не йде.
+Save the brief in `private/projects/<project>.md`: it is about another project and does not go into the public
+repository.
 
-## 2. Обрати склад
+## 2. Choose the parts
 
-Запропонуй таблицею: що беремо, **яку ціль чи ризик це закриває**, чого не беремо й чому. Нема відповіді на «навіщо» — не беремо.
+Propose a table: what we take, **which goal or risk it covers**, what we do not take and why. No answer to "why" — not
+taken.
 
-- `base` — завжди; модулі стеку — лише для мов, якими вже пишуть або почнуть у першому етапі.
-- `pipeline` — коли ідеї ще збирають або учасників кілька; `design` — коли є екрани; `services` — коли сервісів справді кілька.
-- Керований файл, зайвий на цій стадії, — у `exclude`.
-- Чого ядро не має, а проєктові треба (своя предметна область, перевірка даних), — у `docs/engineering/local/` проєкту. Стане
-  потрібним другому проєктові — перейде в ядро.
+- `base` always; stack modules only for languages already in use or starting in the first stage.
+- `pipeline` when ideas are still being collected or there are several participants; `design` when there are screens;
+  `services`
+  when there really are several services.
+- A managed file that is unnecessary at this stage goes to `exclude`.
+- What the core lacks but the project needs (its own domain, data checks) goes to the project's
+  `docs/engineering/local/`. When a
+  second project needs it, it moves to the core.
 
-## 3. Затвердити MCP й інструменти
+## 3. Approve MCP and tools
 
-Перелік MCP-серверів і небезпечних або дорогих інструментів затверджує людина — для кожного проєкту окремо. Порядок —
-`harness-optimize`, розділ «MCP й інструменти». Без потреби, названої в брифі, сервер не вмикають.
+The user approves the list of MCP servers and of dangerous or expensive tools, for each project separately. Procedure:
+`harness-optimize`, section "MCP and tools". A server without a need named in the brief is not enabled.
 
-## 4. Реєстр
+## 4. Registry
 
-`projects.local.json` ігнорований git. Немає його — скопіюй `projects.example.json` з теки цього скіла в корінь репозиторію.
+`projects.local.json` is ignored by git. If it is missing, copy `projects.example.json` from this skill's folder to
+the repository
+root.
 
-| Поле | Що писати |
+| Field | What to write |
 | --- | --- |
-| `path` | локальна тека, скісні риски `/` |
-| `source` | гілка, де з'являються найновіші правила (`origin/develop`, `main`) |
-| `collected` | коміт, до якого правки вже зібрано; для нового — порожньо |
-| `vars` | змінні з `docs/harness-format.md`; усі п'ять |
-| `modules`, `exclude` | склад із кроку 2 |
-| `mcp` | затверджені MCP-сервери; порожній перелік — жодного |
-| `review` | дата першого перегляду (крок 7) |
-| `private_terms` | назва в усіх написаннях, домен, імена, сервери, впізнавані сутності |
+| `path` | local folder, with `/` slashes |
+| `source` | branch where the newest rules appear (`origin/develop`, `main`) |
+| `collected` | commit up to which edits are collected; empty for a new project |
+| `vars` | variables from `docs/harness-format.md`; all five |
+| `modules`, `exclude` | the parts from step 2 |
+| `mcp` | approved MCP servers; an empty list means none |
+| `review` | date of the first review (step 7) |
+| `private_terms` | the name in all spellings, domain, people, servers, recognizable entities |
 
-`private_terms` захищає публічний репозиторій: краще зайве слово, ніж пропущене. Загальновживане слово (`server`) не додавай — додай
-складене (`acme-server`).
+`private_terms` protects the public repository: an extra word is better than a missed one. Do not add a common word
+(`server`); add a
+compound one (`acme-server`).
 
-Перевір: `python tools/harness.py status <проєкт> -v` і `python tools/private_scan.py`.
+Check: `python tools/harness.py status <project> -v` and `python tools/private_scan.py`.
 
-## 5. Поставити первинний harness
+## 5. Install the first harness
 
-За словом людини, в окремій гілці проєкту. **Новий проєкт:** `apply <проєкт>`, потім `seed <проєкт>`; заповни `CLAUDE.md` з брифу — мета,
-межі, стек, що лише за словом людини. Невідоме лишається питанням, а не вигадкою. Заготовки, які не підійшли, видали.
+On the user's word, in a separate branch of the project. **New project:** `apply <project>`, then `seed <project>`;
+fill `CLAUDE.md`
+from the brief — goal, boundaries, stack, what needs the user's word. The unknown stays a question, not an invention.
+Delete seed files
+that did not fit.
 
-**Проєкт зі своїми правилами:** `status -v` покаже їх як `diverged`, `apply` таких не чіпає. Для кожного файлу:
+**Project with its own rules:** `status -v` shows them as `diverged`, `apply` does not touch them. For each file:
 
-1. `python tools/harness.py diff <проєкт> <шлях>`.
-2. Загальне й краще за ядро → у ядро (скіл `harness-collect`).
-3. Своє → у `docs/engineering/local/` проєкту за таблицею з `docs/harness-format.md`.
-4. Лише коли в керованому файлі не лишилося нічого потрібного → `apply <проєкт> --take-core <шлях>`.
+1. `python tools/harness.py diff <project> <path>`.
+2. General and better than the core → into the core (skill `harness-collect`).
+3. Its own → into the project's `docs/engineering/local/` by the table in `docs/harness-format.md`.
+4. Only when the managed file has nothing needed left → `apply <project> --take-core <path>`.
 
-Показати людині перед п. 4: що переїхало в ядро, що в `local/`, що зникає. Прибери старе: файл, який ядро назвало інакше, і копії
-правил у `CLAUDE.md`. Постав `collected` на коміт, який звіряв.
+Before item 4 show the user: what moved to the core, what to `local/`, what disappears. Clean up the old: a file the
+core named
+differently, and copies of rules in `CLAUDE.md`. Set `collected` to the commit you compared.
 
-Хуки людина вмикає в клоні сама: `git config core.hooksPath .githooks`.
+The user enables hooks in the clone: `git config core.hooksPath .githooks`.
 
-## 6. Перевірити
+## 6. Check
 
-Ворота проєкту й одна справжня мала задача через скіл `<prefix>-implement`: чи агент зрозумів мету, чи вистачило правил, що було
-зайвим. Проєкт порожній — перевірка переходить у перший перегляд.
+The project's gates and one real small task through the skill `<prefix>-implement`: did the agent understand the goal,
+were the rules
+enough, what was unnecessary. If the project is empty, this check moves to the first review.
 
-## 7. Запланувати покращення
+## 7. Plan improvements
 
-Первинний harness — гіпотеза. Одразу признач перегляд: після першого завершеного етапу або 5–10 задач, але не пізніше ніж за два тижні.
-Дату — у `review` реєстру, а в бриф — що перевіряємо:
+The first harness is a hypothesis. Schedule a review right away: after the first finished stage or 5–10 tasks, but
+within two weeks.
+The date goes to `review` in the registry, and what we check goes to the brief:
 
-- які правила спрацьовували, які ні; де агенти помилялися без правила;
-- які зауваження людини повторилися;
-- де робота чекала або коштувала дорого (`harness-optimize`);
-- чи змінилися ціль, стадія, команда;
-- які MCP й інструменти справді використано.
+- which rules worked and which did not; where agents erred without a rule;
+- which of the user's remarks repeated;
+- where work waited or cost a lot (`harness-optimize`);
+- whether the goal, stage or team changed;
+- which MCP servers and tools were really used.
 
-За результатом: правило, скіл чи перевірка — `harness-build`; зайве — прибрати; наступна дата перегляду.
+As a result: a rule, skill or check — `harness-build`; the unnecessary is removed; the next review date is set.

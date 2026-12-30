@@ -5,105 +5,113 @@ argument-hint: "Screen or feature, and what is wrong or needed (screenshots welc
 user-invocable: true
 ---
 
-Керований файл Harness. Спершу прочитай доповнення `docs/engineering/local/skill-design.md`, якщо воно є; за
-суперечності діє воно.
+Managed Harness file. First read the supplement `docs/engineering/local/skill-design.md`, if present; it wins on
+conflict.
 
-# Дизайн екрана: бриф → код → дизайн-рев'ю
+# Screen design: design brief → code → design review
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Ти — координатор. Дизайн робить агент `@@prefix@@-designer`, код — `@@prefix@@-web-implementer` за скілом
-`@@prefix@@-implement`, перевірку правил — `@@prefix@@-reviewer` у режимі React. Ти ставиш задачі, запускаєш екран для
-знімків, зводиш результат і говориш з людиною. Хто що вирішує — `docs/engineering/design-workflow.md`.
+You are the coordinator. The design is done by the `@@prefix@@-designer` agent, the code by
+`@@prefix@@-web-implementer` through the `@@prefix@@-implement` skill, the rule check by `@@prefix@@-reviewer` in React
+mode. You set tasks, start the screen for screenshots, assemble the result and talk to the user. Who decides what —
+`docs/engineering/design-workflow.md`.
 
-## 0. Який режим
+## 0. Which mode
 
-- **Редизайн** (нова візуальна мова) — порядок із `design-workflow.md`: концепт і правила → токени → спільні
-  компоненти → екрани, кожен через §1 → §2 → §3. Одна сесія — один крок або 1–3 екрани.
-- **Нове** (сторінка, панель, графік, новий стан екрана) — §1 → §2 → §3.
-- **Шліфування наявного** («криво», «обрізається», «злипається», знімок) — одразу §3 на поточному екрані, далі §2 лише
-  для правок, потім §3 ще раз.
-- **Мала зміна в наявному зразку** (поле, кнопка, колонка, пункт меню) — без брифу: код через `@@prefix@@-implement`,
-  потім одне рев'ю §3 на 1280 px у світлій і темній темі; повторне — лише якщо були P1 чи P2.
-- **Текст чи один відступ** — без дизайнера, `@@prefix@@-implement` напряму.
+- **Redesign** (a new visual language) — the order from `design-workflow.md`: concept and rules → tokens → shared
+  components → screens, each through §1 → §2 → §3. One session is one step or 1–3 screens.
+- **New** (page, panel, chart, new screen state) — §1 → §2 → §3.
+- **Polishing an existing one** («криво», «обрізається», «злипається», a screenshot) — straight to §3 on the current
+  screen, then §2 only for the fixes, then §3 again.
+- **Small change in an existing pattern** (field, button, column, menu item) — no design brief: code through
+  `@@prefix@@-implement`, then one §3 review at 1280 px in light and dark themes; a second one only if there were P1 or
+  P2.
+- **Text or a single spacing** — no designer, `@@prefix@@-implement` directly.
 
-Зауваження людини, що стосується не одного місця, — спершу правило `LUX*` із датою в
-`docs/engineering/local/design-style.md`, потім виправлення екранів. Правило й концепт вносиш ти за явним словом
-дизайнера; агенти лише пропонують текст.
+A user remark that concerns more than one place: first a dated `LUX*` rule in `docs/engineering/local/design-style.md`,
+then the screen fixes. You write the rule and the concept on the designer's explicit word; agents only propose text.
 
-## 1. Бриф (до коду)
+## 1. Design brief (before code)
 
-1. Збери для дизайнера: задачу словами людини, шляхи її знімків, еталон (посилання на фрейм Figma, Storybook, знімок
-   макета), постановку фічі, потрібні рішення, дані API (ендпоінти й поля схеми або опис того, що буде). Фрейм без
-   підключеного сервера `figma` — попроси знімок.
-2. Запусти `@@prefix@@-designer`, режим «Бриф». Результат — `docs/design/<NN>-<фіча>.md` з критеріями `UI*`.
-3. Прочитай бриф цілком. Питання про вигляд — дизайнерові; про API, залежності й поведінку — людині, що веде проєкт.
-   Рішення, які агент прийняв сам, — на перегляд, після погодження — у журнал рішень.
-4. Новий токен погоджує дизайнер; нову залежність, зміну API чи поведінки — людина, що веде проєкт (W34). Без згоди код
-   не починається.
+1. Collect for the designer: the task in the user's words, paths of their screenshots, the reference (link to a Figma
+   frame, Storybook, mockup screenshot), the feature brief, needed decisions, API data (endpoints and schema fields or a
+   description of what will be). A frame without the `figma` server connected — ask for a screenshot.
+2. Run `@@prefix@@-designer`, "Brief" mode. The result is `docs/design/<NN>-<feature>.md` with `UI*` criteria.
+3. Read the whole design brief. Questions about the look go to the designer; about the API, dependencies and behaviour
+   to the user. Decisions the agent made itself are for review, after approval they go to the decision log.
+4. A new token is approved by the designer; a new dependency, API or behaviour change by the user (W34). Without consent
+   no code starts.
 
-## 2. Код
+## 2. Code
 
-Скіл `@@prefix@@-implement`, але в постановці кожної одиниці `web/` додай:
+The `@@prefix@@-implement` skill, but add to the brief of each `web/` unit:
 
 ```text
-Дизайн: docs/design/<NN>-<фіча>.md — композиція, стани, ширини; критерії приймання UI… обов'язкові.
+Design: docs/design/<NN>-<feature>.md — composition, states, widths; acceptance criteria UI… are mandatory.
 ```
 
-Виконавець, що не може виконати критерій у межах `W*`, повертає питання, а не відступає мовчки.
+An implementer that cannot meet a criterion within `W*` returns a question and does not deviate silently.
 
-## 3. Дизайн-рев'ю (на справжньому екрані)
+## 3. Design review (on the real screen)
 
-1. **Екран для знімків.** `preview_start` із назвою з `.claude/launch.json` (`npm run dev`). Дані — і звичайні, і
-   «погані» стани з брифу: заглушка API, якщо вона є для цієї сторінки, інакше дев-сервер із запущеним стеком.
-   Зібраний образ показує не код гілки. Вхід робить людина; паролів не вводиш і токенів у браузер не підставляєш.
-2. Запусти `@@prefix@@-designer`, режим «Рев'ю»: адреса екрана (або знімки), бриф, `UI*`, слова людини, матриця UX22,
-   UX48.
-3. P1 і P2 — новий `@@prefix@@-web-implementer` зі списком `що — де — виправлення — критерій`; той самий — лише якщо
-   його контекст малий (O9). P3 — дрібні разом, решта — борг у брифі.
-4. Ворота «Web» → повторне рев'ю **лише закритих знахідок** і критеріїв `UI*`. Дві ітерації без закриття P1 і P2 — зупинись і
-   поверни людині варіанти зі знімками.
+1. **Screen for screenshots.** `preview_start` with the name from `.claude/launch.json` (`npm run dev`). Data: both the
+   ordinary and the "bad" states from the design brief: an API stub if the page has one, otherwise a dev server with the
+   stack running. A built image does not show the branch code. The user signs in; you do not type passwords or put
+   tokens into the browser.
+2. Run `@@prefix@@-designer`, "Review" mode: screen address (or screenshots), design brief, `UI*`, the user's words, the
+   UX22 and UX48 matrix.
+3. P1 and P2 — a new `@@prefix@@-web-implementer` with a list `what — where — fix — criterion`; the same one only if its
+   context is small (O9). P3: small ones together, the rest is debt in the design brief.
+4. "Web" gates → second review **of the closed findings only** and the `UI*` criteria. Two iterations without closing P1
+   and P2 — stop and give the user options with screenshots.
 
-## 4. Документи
+## 4. Documents
 
-Бриф після рев'ю оновлюється: що змінено, що лишилося боргом. Погоджені рішення — у журнал рішень проєкту. Змінився
-вигляд, який описує посібник, — його знімок і текст. Формат `*.md` — `python tools/check_markdown.py <файли>`.
+The design brief is updated after review: what changed, what remains as debt. Approved decisions go to the project's
+decision log. A look the guide describes changed — update its screenshot and text. `*.md` format —
+`python tools/check_markdown.py <files>`.
 
-## 5. Звіт
+## 5. Report
 
-Що змінилося на екрані, критерії `UI*` (пройдено / ні), знімки «до» і «після» (шляхи; найкращий покажи людині), що
-лишилося боргом, питання до людини. Не називай екран готовим, поки відкриті P1 чи P2 або червоні ворота «Web».
+What changed on the screen, `UI*` criteria (passed / not), "before" and "after" screenshots (paths; show the best to the
+user), what remains as debt, questions to the user. Do not call the screen done while P1 or P2 are open or the "Web"
+gates are red.
 
-## Мобільний застосунок
+## Mobile app
 
-Лише якщо в проєкті є агент `@@prefix@@-mobile-designer`. Режими, порядок, пріоритети й звіт — ті самі, інакше таке:
+Only if the project has the `@@prefix@@-mobile-designer` agent. Modes, procedure, priorities and report are the same,
+otherwise:
 
-- Дизайнер — `@@prefix@@-mobile-designer`, код — `@@prefix@@-mobile-implementer`; правила — `UX*` за розділом «Мобільний
-  застосунок» і `MR*`; бриф — `docs/design/<NN>-mobile-<екран>.md`.
-- **Знімки робиш ти, до запуску дизайнера.** Нова чи помітно змінена сторінка: Android та iOS × світла й темна тема ×
-  звичайні й «погані» дані (довгі назви, найбільше число), шрифт 200 % у світлій темі, стани з брифу. Мала зміна: одна
-  платформа, обидві теми і шрифт 200 %. Екран довший за вікно — ще знімок після прокрутки.
-- **Дані** — лише вигадані. «Поганий» стан можна підмінити в робочій копії: у коміт підміна не йде, а звіт її називає.
-- **Android** — спершу `adb devices`: емулятора з чужим застосунком не займай. Тему задавай явно перед кожним знімком;
-  як зібрати й запустити застосунок — у доповненні.
+- Designer — `@@prefix@@-mobile-designer`, code — `@@prefix@@-mobile-implementer`; rules — `UX*` per the "Mobile app"
+  section and `MR*`; design brief — `docs/design/<NN>-mobile-<screen>.md`.
+- **You take the screenshots, before starting the designer.** A new or noticeably changed page: Android and iOS × light
+  and dark theme × ordinary and "bad" data (long names, the largest number), 200 % font in the light theme, states from
+  the design brief. A small change: one platform, both themes and 200 % font. A screen longer than the window — one more
+  shot after scrolling.
+- **Data** — only made up. A "bad" state may be substituted in the working copy: the substitution is not committed, and
+  the report names it.
+- **Android** — first `adb devices`: do not take an emulator with someone else's app. Set the theme explicitly before
+  each shot; how to build and run the app is in the supplement.
 
     ```bash
-    adb -s <id> shell cmd uimode night no                       # темна — yes
-    adb -s <id> shell settings put system font_scale 2.0        # повернути 1.0
-    adb -s <id> exec-out screencap -p > <scratchpad>/<екран>-android-light.png
-    adb -s <id> exec-out uiautomator dump /dev/tty > <scratchpad>/<екран>-android.xml   # межі елементів у px
-    adb -s <id> shell wm density                                # для перерахунку px у dp
+    adb -s <id> shell cmd uimode night no                       # dark: yes
+    adb -s <id> shell settings put system font_scale 2.0        # restore 1.0
+    adb -s <id> exec-out screencap -p > <scratchpad>/<screen>-android-light.png
+    adb -s <id> exec-out uiautomator dump /dev/tty > <scratchpad>/<screen>-android.xml   # element bounds in px
+    adb -s <id> shell wm density                                # to convert px to dp
     ```
 
-- **iOS** — інструмент iOS Simulator застосунку Claude (`set_appearance`, `screenshot`, `inspect`); доступ дає людина.
-  Просить дозволу або відмовив — скажи людині й чекай, `simctl` в обхід не вживай. Інструмента немає зовсім —
-  `xcrun simctl`: `ui <udid> appearance dark`, `io <udid> screenshot <файл>`,
-  `ui <udid> content_size accessibility-extra-extra-extra-large` (повернути `large`).
-- Після знімків поверни тему й шрифт, зупини лише те, що запустив сам. Знімки — у scratchpad, не в git. Відкрий їх сам:
-  порожній чи переплутаний кадр — перезняти.
-- **Постановка рев'ю:** знімки з підписом (платформа, тема, дані, шрифт), щільність екрана, файл меж елементів, бриф і
-  `UI*`, слова людини. Платформи, якої не вдалося зняти, рев'ю не покриває: екран для неї не готовий, і звіт це каже.
+- **iOS** — the iOS Simulator tool of the Claude app (`set_appearance`, `screenshot`, `inspect`); the user gives access.
+  If the tool asks for permission or refuses, tell the user and wait, do not use `simctl` to get around it. No tool at all —
+  `xcrun simctl`: `ui <udid> appearance dark`, `io <udid> screenshot <file>`,
+  `ui <udid> content_size accessibility-extra-extra-extra-large` (restore `large`).
+- After the screenshots restore theme and font, stop only what you started yourself. Screenshots go to the scratchpad,
+  not git. Open them yourself: an empty or mixed-up shot is retaken.
+- **Review brief:** screenshots labelled (platform, theme, data, font), screen density, the element bounds file, design
+  brief and `UI*`, the user's words. A platform that could not be captured is not covered by the review: the screen is
+  not done for it, and the report says so.

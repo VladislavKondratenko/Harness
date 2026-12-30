@@ -11,7 +11,7 @@ public sealed class StyleCheckApplicationTests
     private const string VarSource = "class Sample\n{\n    void Run()\n    {\n        var count = 1;\n    }\n}\n";
     private const string TwoVarsAndBadNameSource = "class Sample\n{\n    void Orders()\n    {\n        var first = 1;\n        var second = 2;\n    }\n}\n";
 
-    [Fact(DisplayName = "Без знахідок: код виходу 0 і рядок «Разом: 0»")]
+    [Fact(DisplayName = "No findings: exit code 0 and the line \"Total: 0\"")]
     public void Run_ReturnsZero_WhenNoFindings()
     {
         using TempWorkspace workspace = new();
@@ -20,10 +20,10 @@ public sealed class StyleCheckApplicationTests
         (int exitCode, string output, _) = Execute(file);
 
         Assert.Equal(0, exitCode);
-        Assert.Equal($"Разом: 0{Environment.NewLine}", output);
+        Assert.Equal($"Total: 0{Environment.NewLine}", output);
     }
 
-    [Fact(DisplayName = "Є знахідки: код виходу 1, рядок `шлях:рядок: [ПРАВИЛО] повідомлення` і «Разом»")]
+    [Fact(DisplayName = "Findings exist: exit code 1, a `path:line: [RULE] message` line and \"Total\"")]
     public void Run_ReturnsOne_AndFormatsFindings()
     {
         using TempWorkspace workspace = new();
@@ -35,10 +35,10 @@ public sealed class StyleCheckApplicationTests
         string[] lines = output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(1, exitCode);
         Assert.StartsWith($"{displayPath}:5: [S16] ", lines[0]);
-        Assert.Equal("Разом: 1", lines[1]);
+        Assert.Equal("Total: 1", lines[1]);
     }
 
-    [Fact(DisplayName = "--summary: кількість за правилами в порядку правил і рядок «Разом»")]
+    [Fact(DisplayName = "--summary: counts per rule in rule order and the \"Total\" line")]
     public void Run_PrintsRuleCounts_WithSummaryFlag()
     {
         using TempWorkspace workspace = new();
@@ -48,11 +48,11 @@ public sealed class StyleCheckApplicationTests
 
         string[] lines = output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(1, exitCode);
-        string[] expected = ["C1 1", "S16 2", "Разом: 3"];
+        string[] expected = ["C1 1", "S16 2", "Total: 3"];
         Assert.Equal(expected, lines);
     }
 
-    [Fact(DisplayName = "Знахідки відсортовані за шляхом і рядком")]
+    [Fact(DisplayName = "Findings are sorted by path and line")]
     public void Run_SortsFindingsByPathAndLine()
     {
         using TempWorkspace workspace = new();
@@ -68,7 +68,7 @@ public sealed class StyleCheckApplicationTests
         Assert.Contains("B.cs:5: [S16]", lines[3]);
     }
 
-    [Fact(DisplayName = "Теки обходяться рекурсивно, `bin`, `obj` і `Migrations` пропускаються")]
+    [Fact(DisplayName = "Folders are walked recursively, `bin`, `obj` and `Migrations` are skipped")]
     public void Run_SkipsBuildAndMigrationDirectories()
     {
         using TempWorkspace workspace = new();
@@ -84,7 +84,7 @@ public sealed class StyleCheckApplicationTests
         Assert.Contains("Included.cs:5: [S16]", lines[0]);
     }
 
-    [Theory(DisplayName = "Помилка аргументів: код виходу 2 і повідомлення в stderr")]
+    [Theory(DisplayName = "Argument error: exit code 2 and a message in stderr")]
     [InlineData("")]
     [InlineData("--bogus")]
     [InlineData("--summary")]
@@ -96,10 +96,10 @@ public sealed class StyleCheckApplicationTests
 
         Assert.Equal(2, exitCode);
         Assert.Equal(string.Empty, output);
-        Assert.StartsWith("Помилка:", error);
+        Assert.StartsWith("Error:", error);
     }
 
-    [Fact(DisplayName = "Шлях, якого немає, — код виходу 2")]
+    [Fact(DisplayName = "A path that does not exist — exit code 2")]
     public void Run_ReturnsTwo_WhenPathMissing()
     {
         using TempWorkspace workspace = new();
@@ -108,7 +108,7 @@ public sealed class StyleCheckApplicationTests
         (int exitCode, _, string error) = Execute(missing);
 
         Assert.Equal(2, exitCode);
-        Assert.Contains("шлях не існує", error);
+        Assert.Contains("path does not exist", error);
     }
 
     private static (int ExitCode, string Output, string Error) Execute(params string[] arguments)

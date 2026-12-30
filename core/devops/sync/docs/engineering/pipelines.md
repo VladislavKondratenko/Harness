@@ -1,57 +1,60 @@
-# Правила пайплайнів CI/CD (`CI*`)
+# CI/CD pipeline rules (`CI*`)
 
-> Керований файл Harness: у проєкті не правити. Доповнення проєкту — `docs/engineering/local/pipelines.md`, якщо є;
-> за суперечності діє воно.
+> Managed Harness file: do not edit in the project. Project supplement: `docs/engineering/local/pipelines.md`, if
+> present; it wins on conflict.
 
-Правила (2026-12-20) діють для репозиторію платформи й для проєктів, які вона розгортає. Написані для GitHub Actions.
-Репозиторій проєкту переводить на них його власна сесія, а не сесія платформи.
+The rules (2026-12-20) apply to the platform repository and to the projects it deploys. Written for GitHub Actions.
+A project repository is moved to them by its own session, not by the platform session.
 
-## Розкладка
+## Layout
 
-- **CI1. Тека `pipelines/` у корені** — поруч із `src/`, `web/`, `tools/`. У ній:
-  - `pipelines/<компонент>/action.yml` — пайплайн одного компонента (сервісу, шару платформи, застосунку);
-    ім'я теки — `snake_case` імені компонента, наприклад `pipelines/orders_service/`;
-  - `pipelines/components/<дія>/action.yml` — спільні компоненти з параметрами (`inputs`): збірка образу, перевірка
-    Kustomize, запис тегу тощо.
-- **CI2. `.github/workflows/ci.yml` — лише оркестратор**: тригери, вибір компонентів, права й середовища jobs. Кроків
-  збірки чи розгортання в ньому немає — лише `uses: ./pipelines/<компонент>`. GitHub читає workflows тільки з
-  `.github/workflows/`, тож інших файлів там не заводимо, крім окремих оркестраторів з іншим розкладом (наприклад,
-  нічні задачі), і ті так само лише викликають `pipelines/`.
-- **CI3. Пайплайн компонента — composite action** (`runs: using: composite`). Етапи (`validate`, `build`, `deploy`)
-  вибираються входом `STAGE`; кожен етап — виклик компонента з `pipelines/components/`.
+- **CI1. A `pipelines/` folder in the root**, next to `src/`, `web/`, `tools/`. In it:
+  - `pipelines/<component>/action.yml`: the pipeline of one component (service, platform layer, app);
+    the folder name is the component name in `snake_case`, e.g. `pipelines/orders_service/`;
+  - `pipelines/components/<action>/action.yml`: shared components with parameters (`inputs`): image build, Kustomize
+    check, tag write and so on.
+- **CI2. `.github/workflows/ci.yml` is only a coordinator**: triggers, component selection, job permissions and
+  environments. It has no build or deployment steps, only `uses: ./pipelines/<component>`. GitHub reads workflows only
+  from `.github/workflows/`, so we create no other files there, except separate coordinators with another schedule
+  (e.g. nightly tasks), and those likewise only call `pipelines/`.
+- **CI3. A component pipeline is a composite action** (`runs: using: composite`). Stages (`validate`, `build`, `deploy`)
+  are selected by the `STAGE` input; each stage is a call to a component from `pipelines/components/`.
 
-## Оформлення
+## Formatting
 
-- **CI4. Перший рядок — коментар-заголовок**: що робить пайплайн і як розгортається (`# Validate & deploy Orders …`).
-- **CI5. Змінні — блоком на початку**: в оркестраторі — `env:`/`inputs`; у пайплайні компонента — `inputs` з
-  `default` під коментарем `# Variables`: назва проєкту, шляхи, файли розгортання. Імена входів пайплайнів —
-  `UPPER_SNAKE_CASE`, як `DEPLOY_PROJECT`, `DEPLOY_ENV`; входи спільних компонентів — `snake_case`.
-- **CI6. Повтори — якорями YAML** (`&name` / `*name`), де синтаксис їх підтримує (фільтри шляхів, списки).
-- **CI7. Коментарі — українською**, ідентифікатори, назви jobs і кроків — англійською. Jobs оркестратора:
-  `changes`, `common`, `trigger_<компонент>`, `deploy_<компонент>`; для компонентів, чий образ збирає цей самий
-  репозиторій, — ще `build_<компонент>` між ними: єдиний job з `packages: write`.
+- **CI4. The first line is a header comment**: what the pipeline does and how it is deployed
+  (`# Validate & deploy Orders …`).
+- **CI5. Variables in a block at the start**: in the coordinator `env:`/`inputs`; in a component pipeline `inputs` with
+  `default` under a `# Variables` comment: project name, paths, deployment files. Pipeline input names are
+  `UPPER_SNAKE_CASE`, like `DEPLOY_PROJECT`, `DEPLOY_ENV`; shared component inputs are `snake_case`.
+- **CI6. Repetition through YAML anchors** (`&name` / `*name`), where the syntax supports them (path filters, lists).
+- **CI7. Comments in English**, identifiers, job and step names in English. Old Ukrainian comments are translated only
+  when the code next to them changes. Coordinator jobs: `changes`, `common`, `trigger_<component>`,
+  `deploy_<component>`; for components whose image this same repository builds, also `build_<component>` between them:
+  the only job with `packages: write`.
 
-## Тригери
+## Triggers
 
-- **CI8. Автоматично — за зміненими шляхами**: job `changes` (`dorny/paths-filter`) зі списком шляхів кожного
-  компонента, включно з його текою в `pipelines/` і спільними компонентами, які він використовує.
-- **CI9. Вручну — `workflow_dispatch` з вибором**: `DEPLOY_PROJECT` (`*` — усі, або один компонент), `DEPLOY_ENV`,
-  за потреби `DEPLOY_TAG`. Список варіантів — повний перелік компонентів.
-- **CI10. Розгортання — лише з гілки релізу** (типово `main`) і лише в job `deploy_<компонент>` з `environment:`
-  відповідного середовища. За GitOps розгортання — це коміт тегу в репозиторій платформи, а синхронізує контролер.
+- **CI8. Automatically by changed paths**: a `changes` job (`dorny/paths-filter`) with a path list for each component,
+  including its folder in `pipelines/` and the shared components it uses.
+- **CI9. Manually: `workflow_dispatch` with a choice**: `DEPLOY_PROJECT` (`*` for all, or one component), `DEPLOY_ENV`,
+  if needed `DEPLOY_TAG`. The option list is the full list of components.
+- **CI10. Deployment only from the release branch** (typically `main`) and only in the `deploy_<component>` job with the
+  `environment:` of the matching environment. With GitOps deployment is a tag commit into the platform repository, and
+  the controller syncs.
 
-## Безпека й ресурси
+## Security and resources
 
-- **CI11. Права найменші**: `permissions: contents: read` на весь workflow; запис — лише в job, якому він потрібен
-  (розгортання, публікація образу).
-- **CI12. Дані подій і секрети — лише через `env:`**, ніколи `${{ }}` прямо в `run:`; зовнішні дані (теги, назви
-  гілок) перевіряються шаблоном до використання (тег — `^[0-9a-f]{40}$`).
-- **CI13. У кожного job — `timeout-minutes`**; розгортання — з `concurrency` без скасування.
-- **CI14. Версії закріплені**: дії (`actions/checkout@v7`), образи раннерів (`ubuntu-24.04`, не `ubuntu-latest`),
-  інструменти. Нова версія — окремою зміною з причиною.
-- **CI15. Self-hosted runner** (якщо є) виконує лише job-и з гілки релізу, ніколи з `pull_request`.
+- **CI11. Least privilege**: `permissions: contents: read` for the whole workflow; write only in the job that needs it
+  (deployment, image publishing).
+- **CI12. Event data and secrets only through `env:`**, never `${{ }}` directly in `run:`; external data (tags, branch
+  names) is checked against a pattern before use (tag: `^[0-9a-f]{40}$`).
+- **CI13. Every job has `timeout-minutes`**; deployments have `concurrency` without cancellation.
+- **CI14. Versions are pinned**: actions (`actions/checkout@v7`), runner images (`ubuntu-24.04`, not `ubuntu-latest`),
+  tools. A new version is a separate change with a reason.
+- **CI15. A self-hosted runner** (if any) runs only jobs from the release branch, never from `pull_request`.
 
-## Перевірка
+## Check
 
-`actionlint` для `.github/workflows/`; для `pipelines/**/action.yml` — перегляд у рев'ю
-(`@@prefix@@-devops-reviewer`) і зелений прогін CI після push.
+`actionlint` for `.github/workflows/`; for `pipelines/**/action.yml`, a look in review
+(`@@prefix@@-devops-reviewer`) and a green CI run after push.

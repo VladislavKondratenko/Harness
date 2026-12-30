@@ -8,7 +8,7 @@ public sealed class MethodLengthCheckTests
 {
     private const string Statement = "    Use();\n";
 
-    [Theory(DisplayName = "Метод довший за 30 рядків (сигнатура, дужки й тіло) — знахідка")]
+    [Theory(DisplayName = "A method longer than 30 lines (signature, braces and body) is a finding")]
     [InlineData("void Run()", 27, "")]
     [InlineData("void Run()", 28, "S11:1")]
     [InlineData("Sample()", 27, "")]
@@ -22,7 +22,7 @@ public sealed class MethodLengthCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Fact(DisplayName = "Атрибути над сигнатурою у довжину не входять, знахідка — на рядку сигнатури")]
+    [Fact(DisplayName = "Attributes above the signature are not counted; the finding is on the signature line")]
     public void Check_DoesNotCountAttributes()
     {
         string members = $"[Obsolete]\n{BuildMember("void Run()", 27)}";
@@ -32,7 +32,7 @@ public sealed class MethodLengthCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Fact(DisplayName = "Довгий метод з атрибутом: знахідка на рядку сигнатури")]
+    [Fact(DisplayName = "A long method with an attribute: the finding is on the signature line")]
     public void Check_ReportsLineOfSignatureAfterAttribute()
     {
         string members = $"[Obsolete]\n{BuildMember("void Run()", 28)}";
@@ -42,7 +42,7 @@ public sealed class MethodLengthCheckTests
         Assert.Equal("S11:2", result);
     }
 
-    [Fact(DisplayName = "Довга локальна функція рахується окремо, зовнішній метод теж довгий")]
+    [Fact(DisplayName = "A long local function is counted separately, the outer method is long too")]
     public void Check_ReportsLongLocalFunction()
     {
         string members = $"void Run()\n{{\n{BuildMember("void Inner()", 28)}\n}}";

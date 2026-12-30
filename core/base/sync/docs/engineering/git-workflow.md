@@ -1,25 +1,25 @@
-# Робота з Git
+# Working with Git
 
-> Керований файл Harness: у проєкті не правити. Доповнення проєкту — `docs/engineering/local/git-workflow.md`, якщо є;
-> за суперечності діє воно.
+> Managed Harness file: do not edit in the project. Project supplement: `docs/engineering/local/git-workflow.md`,
+> if present; it wins on conflict.
 
-Єдине місце для правил про гілки, коміти, злиття, push і pull request (`G*`). Читати перед першою такою дією в чаті.
-Інші документи, скіли й агенти на ці правила лише посилаються.
+The single place for rules on branches, commits, merging, push and pull request (`G*`). Read before the first such
+action in a chat. Other documents, skills and agents only refer to these rules.
 
-| Гілка | Для чого | Як туди потрапляє код |
+| Branch | Purpose | How code gets there |
 | --- | --- | --- |
-| `@@branch@@` | робоча гілка: від неї беруть задачі | злиття гілки задачі (G5–G9) |
-| `main` | перевірені версії | якщо робоча гілка інша — лише реліз (G12–G14) |
-| `feature/…`, `fix/…` | одна задача | коміти |
+| `@@branch@@` | working branch: tasks start from it | merge of a task branch (G5–G9) |
+| `main` | verified versions | if the working branch is different, only a release (G12–G14) |
+| `feature/…`, `fix/…` | one task | commits |
 
-У проєкті з однією `main` робоча гілка — вона сама: G5–G9 діють для неї, релізу G12 немає, а G13 — перед кожним push.
-Що запускає push у `main` (розгортання, міграції, CI, нічого) — пише проєкт у доповненні. Не написано — спитати людину
-до першого push.
+In a project with only `main`, it is the working branch itself: G5–G9 apply to it, there is no G12 release, and G13
+applies before every push. The project writes in the supplement what a push to `main` triggers (deployment,
+migrations, CI, nothing). If it is not written, ask the user before the first push.
 
-## Гілка задачі
+## Task branch
 
-- **G1. Від свіжої `@@branch@@`.** Нова задача — нова гілка. У спільні гілки (перші два рядки
-  таблиці) напряму не комітити.
+- **G1. From a fresh `@@branch@@`.** A new task is a new branch. Do not commit directly to shared branches (the first
+  two rows of the table).
 
   ```sh
   git fetch --prune origin
@@ -28,25 +28,27 @@
   git switch -c feature/order-history
   ```
 
-- **G2. Назва** — `feature/<що>` для нового, `fix/<що>` для виправлення, `design/<що>` для роботи дизайнера:
-  англійською, малими літерами, через дефіс.
-- **G3. Коміти** — повідомлення англійською, перше слово — дія: `Add the order history`. Коміт — за словом людини;
-  підсесія комітить у свою гілку сама. Чужі незакомічені зміни, `.DS_Store`, секрети й особисті дані в коміт не беруть.
-- **G4. Підсесії.** `source_branch` підсесії — гілка задачі оркестратора, а для окремої задачі — `@@branch@@`. Підсесії
-  й сабагенти не пушать і не зливають. Їхні гілки у свою гілку задачі зливає оркестратор сам, `--no-ff`.
+- **G2. Name**: `feature/<what>` for new, `fix/<what>` for a fix, `design/<what>` for the designer's work: in English,
+  lowercase, hyphenated.
+- **G3. Commits**: the message is in English, the first word is an action: `Add the order history`. Commit on the
+  user's word; a sub-session commits to its own branch by itself. Others' uncommitted changes, `.DS_Store`, secrets and
+  personal data are not committed.
+- **G4. Sub-sessions.** A sub-session's `source_branch` is the coordinator's task branch, and for a separate task
+  `@@branch@@`. Sub-sessions and subagents do not push and do not merge. The coordinator itself merges their branches
+  into its task branch, `--no-ff`.
 
-## Злиття в `@@branch@@`
+## Merging into `@@branch@@`
 
-- **G5. За словом людини.** Слово «зливай» дозволяє злиття цієї гілки, push `@@branch@@` і видалення гілки за G9. PR для
-  цього не потрібен. Постійну згоду людина може записати в доповненні проєкту.
-- **G6. Спершу перевірки** — `sh tools/gates.sh --full` на гілці з підтягнутою `@@branch@@`; якщо змінено лише
-  документи, досить `python tools/check_markdown.py`. Чого на цьому комп'ютері не запустити (немає SDK чи Docker), те
-  назвати людині. Якщо цю частину перевіряє CI на PR — запропонувати PR.
-- **G7. Порядок.** Завжди `--no-ff`: в історії видно, що прийшло разом.
+- **G5. On the user's word.** The word «зливай» ("merge") allows merging this branch, pushing `@@branch@@` and
+  deleting the branch per G9. No PR is needed for this. The user may record standing consent in the project supplement.
+- **G6. Checks first**: `sh tools/gates.sh --full` on the branch with `@@branch@@` pulled in; if only documents
+  changed, `python tools/check_markdown.py` is enough. Name to the user what cannot be run on this computer (no SDK or
+  Docker). If CI checks this part on a PR, propose a PR.
+- **G7. Order.** Always `--no-ff`: history shows what arrived together.
 
   ```sh
   git fetch --prune origin
-  git merge origin/@@branch@@              # у гілці задачі; конфлікт — G8
+  git merge origin/@@branch@@              # in the task branch; conflict: G8
   sh tools/gates.sh --full
   git switch @@branch@@
   git merge --ff-only origin/@@branch@@
@@ -54,37 +56,39 @@
   git push origin @@branch@@
   ```
 
-- **G8. Конфлікт — зупинитися й показати людині:** файл, що в `@@branch@@`, що в гілці, і рекомендацію. Розв'язувати —
-  після її відповіді.
-- **G9. Після злиття видалити гілку** локально й на GitHub, разом із worktree підсесій. Спершу переконатися, що всі
-  коміти вже в `@@branch@@`, у worktree немає незакоміченого, а потрібне з ігнорованого перенесено (O12).
+- **G8. Conflict: stop and show the user:** the file, what is in `@@branch@@`, what is in the branch, and a
+  recommendation. Resolve after their answer.
+- **G9. After merging, delete the branch** locally and on GitHub, together with sub-session worktrees. First make sure
+  all commits are already in `@@branch@@`, the worktree has nothing uncommitted, and what is needed from ignored files
+  has been moved (O12).
 
   ```sh
   git merge-base --is-ancestor feature/order-history origin/@@branch@@ && echo merged
-  git branch -d feature/order-history    # відмовилася — не змінювати на -D, а з'ясувати чому
+  git branch -d feature/order-history    # refused: do not switch to -D, find out why
   git push origin --delete feature/order-history
   ```
 
 ## Pull request
 
-- **G10. Лише коли людина прямо попросила.** База — `@@branch@@`. Зливати, коли перевірки GitHub зелені й людина
-  дозволила; далі — G9. Виняток — реліз (G12): там PR обов'язковий.
-- **G11. Push гілки задачі** — за словом людини; прохання про PR його містить. `--force` і `--no-verify` — лише за
-  окремим словом людини.
+- **G10. Only when the user asked directly.** Base is `@@branch@@`. Merge when GitHub checks are green and the user
+  allowed it; then G9. Exception: a release (G12), where a PR is mandatory.
+- **G11. Push of a task branch** on the user's word; a request for a PR includes it. `--force` and `--no-verify` only
+  on the user's separate word.
 
-## Реліз і push у `main`
+## Release and push to `main`
 
-- **G12. Реліз — лише через PR** з робочої гілки в `main` і лише коли людина прямо сказала робити реліз. Прямого push у
-  `main` тоді немає. Якщо людей кілька, реліз вони узгоджують між собою: чужої згоди чат не припускає, а питає про неї
-  в людини.
-- **G13. У `main` зливає й пушить лише чат-оркестратор.** Перед цим звірити акаунт: `gh api user --jq .login` проти
-  власника з `git remote get-url origin` (регістр не важить). Не власник або акаунт невідомий — попередити людину, що
-  саме запустить push (доповнення проєкту) і що зміни одразу отримають усі. Далі — лише після її «так» на це
-  попередження. Якщо push розгортає продакшен, слово на нього — і згода на міграції: сказати про це прямо.
-- **G14. Спільних гілок не видаляти** — зокрема в PR релізу.
+- **G12. A release goes only through a PR** from the working branch into `main` and only when the user directly said
+  to release. There is no direct push to `main` then. If there are several people, they agree on a release among
+  themselves: the chat does not assume another's consent but asks the user about it.
+- **G13. Only the coordinator chat merges and pushes into `main`.** Before that, check the account:
+  `gh api user --jq .login` against the owner from `git remote get-url origin` (case does not matter). Not the owner or
+  the account is unknown: warn the user what exactly the push will trigger (project supplement) and that everyone will
+  get the changes at once. Proceed only after their "yes" to this warning. If a push deploys production, the word for
+  it is also consent to migrations: say so directly.
+- **G14. Do not delete shared branches**, including in the release PR.
 
-## Хуки
+## Hooks
 
-- **G15. У новому клоні** ввімкнути один раз: `git config core.hooksPath .githooks`. Не ввімкнено — запропонувати
-  людині, самому конфіг не змінювати. Хук `pre-push` попереджає про push у `main` не від власника репозиторію. Це
-  попередження, а не захист: без правил гілок на GitHub порядок тримається на цих правилах.
+- **G15. In a new clone** enable once: `git config core.hooksPath .githooks`. Not enabled: propose it to the user, do
+  not change the config yourself. The `pre-push` hook warns about a push to `main` not by the repository owner. This is
+  a warning, not protection: without branch rules on GitHub the order rests on these rules.

@@ -5,13 +5,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CSharpStyleCheck.Checks.Arguments;
 
-/// <summary>S22: в аргументі виклику чи підстановці рядка — не більше однієї дії.</summary>
+/// <summary>S22: no more than one action in a call argument or string interpolation.</summary>
 internal sealed class ArgumentActionCheck : IStyleCheck
 {
     private const string Rule = "S22";
-    private const string Unnamed = "(без назви)";
+    private const string Unnamed = "(unnamed)";
     private const string ImplicitCreationName = "new()";
-    private const string InterpolationMessage = "більше однієї дії в підстановці рядка: винеси значення в змінну з назвою за змістом";
+    private const string InterpolationMessage = "more than one action in an interpolation: move the value to a variable named by meaning";
 
     public IEnumerable<Finding> Check(SourceFile file)
     {
@@ -41,7 +41,7 @@ internal sealed class ArgumentActionCheck : IStyleCheck
         if (node is ArgumentSyntax { Parent: ArgumentListSyntax list } argument)
         {
             bool isAcceptable = ExpressionShape.IsAcceptableArgument(argument.Expression);
-            return isAcceptable ? null : $"більше однієї дії в аргументі виклику `{FormatCallName(list)}`: винеси в змінну з назвою за змістом";
+            return isAcceptable ? null : $"more than one action in an argument of `{FormatCallName(list)}`: move to a variable named by meaning";
         }
 
         if (node is InterpolationSyntax interpolation)

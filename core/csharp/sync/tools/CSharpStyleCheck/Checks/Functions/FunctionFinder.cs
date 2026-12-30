@@ -4,10 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CSharpStyleCheck.Checks.Functions;
 
-/// <summary>Знаходить у дереві всі одиниці коду з тілом; оператори свідомо пропущено.</summary>
+/// <summary>Finds in the tree all code units with a body; operators are deliberately skipped.</summary>
 internal static class FunctionFinder
 {
-    private const string LambdaName = "лямбда";
+    private const string LambdaName = "lambda";
 
     public static IEnumerable<FunctionInfo> Find(SyntaxNode root, params FunctionKind[] kinds)
     {

@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace CSharpStyleCheck.Checks;
 
 /// <summary>
-/// S1: один тип — один файл. Клас, запис, структура, інтерфейс, перелік чи делегат усередині іншого типу або другим
-/// у файлі — порушення.
+/// S1: one type — one file. A class, record, struct, interface, enum or delegate inside another type, or second
+/// in a file, is a violation.
 /// </summary>
 internal sealed class SingleTypeCheck : IStyleCheck
 {
@@ -22,8 +22,8 @@ internal sealed class SingleTypeCheck : IStyleCheck
             bool isNested = type.Parent is TypeDeclarationSyntax;
             if (isNested || hasOuterType)
             {
-                string place = isNested ? "оголошено всередині іншого типу" : "— другий у файлі";
-                string message = $"тип `{ReadName(type)}` {place}: винеси у власний файл";
+                string place = isNested ? "is declared inside another type" : "is the second one in the file";
+                string message = $"type `{ReadName(type)}` {place}: move it to its own file";
                 yield return file.CreateFinding(type, Rule, message);
             }
 

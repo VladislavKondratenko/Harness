@@ -1,53 +1,55 @@
 # CLAUDE.md — @@Project@@
 
-<!-- Заповни <…> і видали рядки про модулі, яких проєкт не підключив. Файл читається в кожній розмові: тримай його
-коротким, правил не переказуй — посилайся. -->
+<!-- Fill in <…> and delete lines about modules the project did not connect. The file is read in every conversation:
+keep it short, do not retell rules, link to them. -->
 
-Проєкт: **<що це і для кого, одним реченням>**.
+Project: **<what it is and for whom, in one sentence>**.
 
-Спілкування і документація — українською. Код, ідентифікатори, коміти — англійською; коментарі в коді — українською.
-Правил предметної області не вигадувати: чого немає в документах чи словах людини — питання до людини.
+Talk to the user and write project documents in Ukrainian. Code, identifiers, commits and code comments are in English.
+Do not invent domain rules: what is not in documents or the user's words is a question to the user.
 
-## Ключові документи
+## Key documents
 
-- `README.md` — команди запуску; `ROADMAP.md` — етапи.
-- `docs/decisions.md` — журнал рішень (`X*`); `docs/deferred.md` — відкладене.
-- `docs/engineering/` — правила зі спільного Harness: **руками не правити**. Своє — у `docs/engineering/local/`, за
-  суперечності діє воно.
-  - `orchestration.md` (`O*`) — хто яку роботу виконує;
-  - `git-workflow.md` (`G*`) — прочитати перед будь-якою дією з гілками, комітами, push чи PR;
-  - `architecture.md` (`A*`), `code-principles.md` (`C*`), `code-style-<мова>.md` — код;
-  - `design-style.md` (`UX*`) — інтерфейс;
-  - `documentation.md` (`DOC*`) — від наміру до плану.
+- `README.md`: launch commands; `ROADMAP.md`: stages.
+- `docs/decisions.md`: decision log (`X*`); `docs/deferred.md`: deferred.
+- `docs/engineering/`: rules from the shared Harness: **do not edit by hand**. Your own go to
+  `docs/engineering/local/`; it wins on conflict.
+  - `orchestration.md` (`O*`): who does which work;
+  - `git-workflow.md` (`G*`): read before any action with branches, commits, push or PR;
+  - `architecture.md` (`A*`), `code-principles.md` (`C*`), `code-style-<language>.md`: code;
+  - `design-style.md` (`UX*`): interface;
+  - `documentation.md` (`DOC*`): from intent to plan.
 
-## Стек
+## Stack
 
-<Мови, фреймворки, бази, де розгорнуто. Рішення: `@@solution@@`; змінні середовища — з префіксом `@@PREFIX@@_`.>
+<Languages, frameworks, databases, where deployed. Solution: `@@solution@@`; environment variables have the prefix
+`@@PREFIX@@_`.>
 
-## Поточний стан
+## Current state
 
-- [ ] Етап 0 — <назва>: <що є, чого ще немає — 1–2 рядки, подробиці у звіті етапу>.
+- [ ] Stage 0 — <name>: <what exists, what does not yet: 1–2 lines, details in the stage report>.
 
-## Оркестрація
+## Orchestration
 
-Цей чат — **оркестратор**: через нього людина керує всією роботою. Він сам створює підсесії й сабагентів, перевіряє,
-зливає й архівує; сам пише лише дрібне (1–3 файли). Підсесії й сабагенти з людиною не говорять і не пушать. Перед першою
-роздачею роботи прочитати `docs/engineering/orchestration.md`.
+This chat is the **coordinator**: through it the user manages all the work. It creates sub-sessions and subagents
+itself, checks, merges and archives; writes itself only small things (1–3 files). Sub-sessions and subagents do not
+talk to the user and do not push. Before first delegating work read `docs/engineering/orchestration.md`.
 
-Лише за явним словом людини — перелік у `O12` і `G*`, а в цьому проєкті ще: <наприклад, запуск платного сервісу>.
+Only on the user's explicit word: the list in `O12` and `G*`, and in this project also: <for example, launching a paid
+service>.
 
-## Ворота якості
+## Quality gates
 
-З кореня репозиторію, у Git Bash:
+From the repository root, in Git Bash:
 
-- `sh tools/gates.sh` — вибіркові: частини, яких торкнулися зміни від `@@branch@@`;
-- `sh tools/gates.sh --full` — повні. «Ворота зелені» у звіті — лише про них.
+- `sh tools/gates.sh`: selective: parts touched by changes since `@@branch@@`;
+- `sh tools/gates.sh --full`: full. "Gates are green" in a report is only about them.
 
-## Як працювати з кодом
+## How to work with code
 
-- Зміна коду — скіл `@@prefix@@-implement`; рефакторинг — `@@prefix@@-refactor`; рев'ю — `@@prefix@@-review`.
-- Видима зміна інтерфейсу — `@@prefix@@-design`.
-- Опис кроку до коду — `@@prefix@@-describe-step`; закриття етапу — `@@prefix@@-stage-report`, після нього оновити
-  «Поточний стан».
-- Правила обов'язкові для нового і зміненого коду; виняток — лише явно, з причиною у звіті. Хочеться порушувати
-  систематично — змінити правило, а не обходити.
+- Code change: the `@@prefix@@-implement` skill; refactoring: `@@prefix@@-refactor`; review: `@@prefix@@-review`.
+- Visible interface change: `@@prefix@@-design`.
+- Step description before code: `@@prefix@@-describe-step`; closing a stage: `@@prefix@@-stage-report`, then update
+  "Current state".
+- Rules are mandatory for new and changed code; an exception only explicitly, with a reason in the report. If you want
+  to break one systematically, change the rule instead of working around it.

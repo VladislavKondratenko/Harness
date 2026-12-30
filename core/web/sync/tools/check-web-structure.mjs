@@ -1,26 +1,26 @@
 #!/usr/bin/env node
-// Керований файл Harness: у проєкті не правити.
-// Перевірка структури й стилів фронтенду, якої не роблять tsc і ESLint.
-// Лише читає файли <app>/src, нічого не збирає — можна запускати будь-коли. Залежностей немає.
+// Managed Harness file: do not edit in the project.
+// Checks the frontend structure and styles that tsc and ESLint do not check.
+// Only reads <app>/src files and builds nothing, so it can run at any time. No dependencies.
 //
-//   node tools/check-web-structure.mjs               — усі перевірки з переліком порушень
-//   node tools/check-web-structure.mjs --summary     — лише кількості
-//   node tools/check-web-structure.mjs --app=<тека>  — інший фронтенд репозиторію (типово web)
+//   node tools/check-web-structure.mjs                 — all checks with the list of violations
+//   node tools/check-web-structure.mjs --summary       — counts only
+//   node tools/check-web-structure.mjs --app=<folder>  — another frontend in the repository (default: web)
 //
-// Правила (docs/engineering/code-style-react.md):
-//   W4  — загальних тек utils / helpers / types / constants / services / common немає;
-//   W4  — у src лише TypeScript: файлів .js / .jsx немає;
-//   W30 — кольорових літералів поза src/styles/ немає: #hex, rgb() / hsl() / hwb() / lab() / lch() / oklab() /
-//         oklch() / color(), назви кольорів (у CSS — у значеннях, у TS — рядок, що весь є назвою кольору);
-//   W30 — у .module.css розміри лише через змінні токенів: літерали px / rem / em — тільки 0 і 1px;
-//   W30 — глобальні (не модульні) .css — лише в src/styles/;
-//   W30 — виклику styled() немає;
-//   W30 — кожен <Name>.module.css має поруч <Name>.tsx.
+// Rules (docs/engineering/code-style-react.md):
+//   W4  — no catch-all folders utils / helpers / types / constants / services / common;
+//   W4  — only TypeScript in src: no .js / .jsx files;
+//   W30 — no colour literals outside src/styles/: #hex, rgb() / hsl() / hwb() / lab() / lch() / oklab() /
+//         oklch() / color(), colour names (in CSS in values, in TS a string that is entirely a colour name);
+//   W30 — in .module.css sizes only through token variables: px / rem / em literals are only 0 and 1px;
+//   W30 — global (non-module) .css only in src/styles/;
+//   W30 — no styled() calls;
+//   W30 — every <Name>.module.css has <Name>.tsx next to it.
 //
-// Коментарі не перевіряються: їх вирізаємо з тексту (зі збереженням номерів рядків), а не відкидаємо рядки за
-// першим символом — інакше пропускаються селектори на кшталт `* {` і код після `/* … */` в тому ж рядку.
+// Comments are not checked: they are cut out of the text (keeping line numbers) instead of skipping lines by their
+// first character, which would miss selectors such as `* {` and code after `/* … */` on the same line.
 //
-// Код виходу: 0 — порушень немає, 1 — є, 2 — немає теки <app>/src або аргумент невідомий.
+// Exit code: 0 — no violations, 1 — violations found, 2 — no <app>/src folder or unknown argument.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -36,7 +36,7 @@ const unknownArgument = cliArguments.find(
     (argument) => argument !== "--summary" && !argument.startsWith(APP_OPTION),
 );
 if (unknownArgument !== undefined) {
-    console.error(`Невідомий аргумент: ${unknownArgument}`);
+    console.error(`Unknown argument: ${unknownArgument}`);
     process.exit(2);
 }
 const appFolder =
@@ -55,10 +55,10 @@ const FORBIDDEN_FOLDERS = new Set([
     "services",
     "common",
 ]);
-// Згенерований файл (schema.gen.ts тощо) не наш код: його не перевіряємо.
+// A generated file (schema.gen.ts and the like) is not our code: not checked.
 const GENERATED_FILE = /\.gen\.tsx?$/;
 
-// Назви кольорів CSS (CSS Color Module Level 4). `transparent`, `currentColor` та `inherit` — не літерали кольору.
+// CSS colour names (CSS Color Module Level 4). `transparent`, `currentColor` and `inherit` are not colour literals.
 const NAMED_COLORS = [
     "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown",
     "burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan",
@@ -80,23 +80,23 @@ const NAMED_COLORS = [
 
 const COLOR_LITERAL =
     /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
-// У CSS назва кольору шукається лише у значенні властивості (після двокрапки), а не в селекторах.
+// In CSS a colour name is searched only in a property value (after the colon), not in selectors.
 const CSS_NAMED_COLOR = new RegExp(
     `:[^;{}]*(?<![\\w.#-])(?:${NAMED_COLORS})(?![\\w-])`,
     "i",
 );
-// У TS — рядковий літерал, що повністю є назвою кольору ('red', "white"), як у sx чи style.
+// In TS: a string literal that is entirely a colour name ('red', "white"), as in sx or style.
 const TS_NAMED_COLOR = new RegExp(`(['"\`])(?:${NAMED_COLORS})\\1`, "i");
-// Розміри з одиницями; дозволені лише 0 (з будь-якою одиницею) і 1px.
+// Sizes with units; only 0 (with any unit) and 1px are allowed.
 const SIZE_LITERAL = /(?<![\w.-])(\d*\.?\d+)(px|rem|em)\b/g;
 const STYLED_CALL = /\bstyled\s*\(/;
 
 if (!existsSync(srcDir)) {
-    console.error(`Немає теки ${srcDir}`);
+    console.error(`No folder ${srcDir}`);
     process.exit(2);
 }
 
-/** Усі файли й теки під src (повні шляхи). */
+/** All files and folders under src (full paths). */
 function walk(dir) {
     const files = [];
     const folders = [];
@@ -114,17 +114,17 @@ function walk(dir) {
     return { files, folders };
 }
 
-/** Замінює символи коментаря пробілами, переноси рядків лишає — номери рядків не зсуваються. */
+/** Replaces comment characters with spaces and keeps line breaks, so line numbers do not shift. */
 function blank(text) {
     return text.replace(/[^\n]/g, " ");
 }
 
-/** CSS: вирізає блокові коментарі. */
+/** CSS: cuts out block comments. */
 function stripCssComments(text) {
     return text.replace(/\/\*[\s\S]*?\*\//g, blank);
 }
 
-/** TS/TSX: вирізає `//` і `/* … *\/`, не чіпаючи рядкових літералів (там можуть бути `//` в адресах). */
+/** TS/TSX: cuts out `//` and `/* … *\/`, leaving string literals intact (URLs in them may contain `//`). */
 function stripTsComments(text) {
     let result = "";
     let index = 0;
@@ -142,7 +142,7 @@ function stripTsComments(text) {
             result += blank(text.slice(index, stop));
             index = stop;
         } else if (char === "'" || char === '"' || char === "`") {
-            // Рядок до парної лапки; екрановані символи пропускаємо.
+            // A string up to the matching quote; escaped characters are skipped.
             let stop = index + 1;
             while (
                 stop < text.length &&
@@ -169,11 +169,11 @@ const isInside = (folder, full) =>
 const { files, folders } = walk(srcDir);
 const violations = { W4: [], W30: [] };
 
-// W4. Загальні теки.
+// W4. Catch-all folders.
 for (const folder of folders) {
     if (FORBIDDEN_FOLDERS.has(path.basename(folder).toLowerCase())) {
         violations.W4.push(
-            `${relative(folder)} [W4] загальна тека: розмістити за предметом поруч із власником`,
+            `${relative(folder)} [W4] catch-all folder: place by subject next to the owner`,
         );
     }
 }
@@ -186,27 +186,27 @@ for (const file of files) {
     const isTs = /\.tsx?$/.test(file);
     const insideStyles = isInside(stylesDir, file);
 
-    // W4. У src лише TypeScript.
+    // W4. Only TypeScript in src.
     if (/\.jsx?$/.test(file)) {
         violations.W4.push(
-            `${relative(file)} [W4] файл JavaScript у src: писати на TypeScript (.ts / .tsx)`,
+            `${relative(file)} [W4] JavaScript file in src: write TypeScript (.ts / .tsx)`,
         );
         continue;
     }
 
-    // W30. Глобальні стилі — лише в src/styles/, решта — CSS-модулі.
+    // W30. Global styles only in src/styles/, the rest are CSS modules.
     if (isCss && !isModuleCss && !insideStyles) {
         violations.W30.push(
-            `${relative(file)} [W30] глобальний .css поза src/styles/: зробити <Name>.module.css`,
+            `${relative(file)} [W30] global .css outside src/styles/: make it <Name>.module.css`,
         );
     }
 
-    // W30. Кожен .module.css має сусідній .tsx з тією самою основою назви.
+    // W30. Every .module.css has a sibling .tsx with the same base name.
     if (isModuleCss) {
         const sibling = file.replace(/\.module\.css$/, ".tsx");
         if (!existsSync(sibling)) {
             violations.W30.push(
-                `${relative(file)} [W30] немає сусіднього ${path.basename(sibling)}`,
+                `${relative(file)} [W30] no sibling ${path.basename(sibling)}`,
             );
         }
     }
@@ -220,17 +220,18 @@ for (const file of files) {
     lines.forEach((line, index) => {
         const where = `${relative(file)}:${index + 1}`;
 
-        // W30. Кольори — лише в темі (src/styles/).
+        // W30. Colours only in the theme (src/styles/).
         if (!insideStyles) {
             const namedColor = isCss ? CSS_NAMED_COLOR : TS_NAMED_COLOR;
             if (COLOR_LITERAL.test(line) || namedColor.test(line)) {
                 violations.W30.push(
-                    `${where} [W30] колірний літерал поза src/styles/: брати колір із токенів`,
+                    `${where} [W30] colour literal outside src/styles/: take the colour from tokens`,
                 );
             }
         }
 
-        // W30. Розміри в CSS-модулях — змінні токенів; літерали лише 0 і 1px. Умова `@container` змінних не приймає.
+        // W30. Sizes in CSS modules are token variables; literals only 0 and 1px.
+        // A `@container` condition takes no variables.
         if (isModuleCss && !line.trimStart().startsWith("@container")) {
             for (const [literal, amount, unit] of line.matchAll(SIZE_LITERAL)) {
                 const isAllowed =
@@ -238,16 +239,17 @@ for (const file of files) {
                     (Number(amount) === 1 && unit === "px");
                 if (!isAllowed) {
                     violations.W30.push(
-                        `${where} [W30] розмір ${literal} літералом: взяти зі змінних токенів (var(--…))`,
+                        `${where} [W30] size ${literal} as a literal: ` +
+                            "take it from token variables (var(--…))",
                     );
                 }
             }
         }
 
-        // W30. styled() не використовується.
+        // W30. styled() is not used.
         if (isTs && STYLED_CALL.test(line)) {
             violations.W30.push(
-                `${where} [W30] styled(): використати тему чи .module.css`,
+                `${where} [W30] styled(): use the theme or .module.css`,
             );
         }
     });
@@ -259,7 +261,7 @@ if (!summaryOnly) {
     for (const line of all) console.log(line);
 }
 console.log(
-    `W4: ${violations.W4.length}, W30: ${violations.W30.length}, разом: ${all.length}`,
+    `W4: ${violations.W4.length}, W30: ${violations.W30.length}, total: ${all.length}`,
 );
 
 process.exit(all.length === 0 ? 0 : 1);

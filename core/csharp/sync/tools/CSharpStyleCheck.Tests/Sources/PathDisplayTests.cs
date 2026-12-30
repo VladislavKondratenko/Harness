@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Sources;
 
 public sealed class PathDisplayTests
 {
-    [Fact(DisplayName = "Шлях усередині поточного каталогу — відносний, з `/`")]
+    [Fact(DisplayName = "A path inside the current folder is relative, with `/`")]
     public void Format_ReturnsRelativePath_InsideBase()
     {
         using TempWorkspace workspace = new();
@@ -17,7 +17,7 @@ public sealed class PathDisplayTests
         Assert.Equal("src/Deep/File.cs", result);
     }
 
-    [Fact(DisplayName = "Шлях поза поточним каталогом — абсолютний, з `/`")]
+    [Fact(DisplayName = "A path outside the current folder is absolute, with `/`")]
     public void Format_ReturnsAbsolutePath_OutsideBase()
     {
         using TempWorkspace workspace = new();

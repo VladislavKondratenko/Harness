@@ -1,92 +1,96 @@
-# Конвеєр документації
+# Documentation pipeline
 
-> Керований файл Harness: у проєкті не правити. Доповнення проєкту — `docs/engineering/local/documentation.md`, якщо є;
-> за суперечності діє воно.
+> Managed Harness file: do not edit in the project. Project supplement: `docs/engineering/local/documentation.md`, if
+> present; it wins on conflict.
 
-Правила `DOC*`: як ідея стає фічею, архітектурою, планом і кодом. Обов'язкові для всіх учасників і агентів, що пишуть
-документи. Мова документів — українська; ідентифікатори — англійською. **Учасник** — людина, що працює з проєктом;
-**власник продукту** — учасник, за яким останнє слово про продукт. Хто це — пише проєкт у доповненні; учасник один —
-усі ролі його.
+`DOC*` rules: how an idea becomes a feature, architecture, plan and code. Mandatory for all participants and agents
+that write documents. Documents are written in Ukrainian; identifiers in English. A **participant** is a person working
+on the project; the **product owner** is the participant who has the last word on the product. Who they are is written
+by the project in the supplement; if there is one participant, all roles are theirs.
 
-## DOC1. Етапи конвеєра
+## DOC1. Pipeline stages
 
-Кожна фіча проходить етапи по черзі; перескакувати не можна, повертатися — можна.
+Every feature passes the stages in order; skipping is not allowed, going back is.
 
-| № | Етап | Де лежить | Агент | Скіл | Вихід етапу |
+| № | Stage | Where it lives | Agent | Skill | Stage output |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Намір | `docs/intent/` | `intent-writer` | `intent` | узгоджений опис фічі `F-NNN` |
-| 2 | Архітектура | `docs/architecture/` | `architecture-writer` | `architecture` | компоненти, контракти, ADR |
-| 3 | План | `ROADMAP.md`, `docs/NN-<stage>/README.md` | `roadmap-writer` | `roadmap` | етапи, треки, контракти |
-| 4 | Опис кроку | `docs/NN-<stage>/MM-<step>.md` | `doc-writer` | `describe-step` | алгоритм кроку до коду |
-| 5 | Код | теки коду | виконавець стеку (O4) | `implement`, якщо є | код, тести, ворота |
-| 6 | Звіт етапу | `docs/NN-<stage>.md` | головний чат | `stage-report` | звірка з планом |
+| 1 | Intent | `docs/intent/` | `intent-writer` | `intent` | agreed description of feature `F-NNN` |
+| 2 | Architecture | `docs/architecture/` | `architecture-writer` | `architecture` | components, contracts, ADR |
+| 3 | Plan | `ROADMAP.md`, `docs/NN-<stage>/README.md` | `roadmap-writer` | `roadmap` | stages, tracks, contracts |
+| 4 | Step description | `docs/NN-<stage>/MM-<step>.md` | `doc-writer` | `describe-step` | step algorithm before code |
+| 5 | Code | code folders | stack implementer (O4) | `implement`, if present | code, tests, gates |
+| 6 | Stage report | `docs/NN-<stage>.md` | main chat | `stage-report` | check against the plan |
 
-Повна назва агента чи скіла — з префіксом `@@prefix@@-`. Дизайн (макети, `docs/design/`) іде паралельно з етапами 2–4.
+The full name of an agent or skill has the prefix `@@prefix@@-`. Design (mockups, `docs/design/`) goes in parallel with
+stages 2–4.
 
-Коли людина описує фічу — одразу етап 1, навіть якщо розповідь неповна: сказане фіксуємо, решту — у відкриті питання.
+When the user describes a feature: stage 1 right away, even if the story is incomplete: record what was said, put the
+rest into open questions.
 
-## DOC2. Намір — це слова людини, а не вигадка агента
+## DOC2. Intent is the user's words, not the agent's invention
 
-- Джерело наміру — слова учасника в чаті. Агент структурує, але не додає правил, яких не сказано.
-- Усе, чого бракує для повноти, — у «Відкриті питання», з варіантами й рекомендацією.
-- Кожен намір має автора й дату. Цитати ключових формулювань — дослівно.
-- Основна фіча — тека `docs/intent/NN-<slug>/` (2026-12-21): основна спека `00-spec.md` зводить усі документи деталей
-  `F-NNN-<slug>.md` у цій теці. Напрацьоване не видаляється й не стискається — лише поглиблюється; нова деталь — новий
-  `F-NNN` у теці своєї фічі. Напрямок, що не лягає в жодну фічу, — нова тека з наступним номером.
+- The source of intent is the participant's words in chat. The agent structures them but adds no rules that were not
+  said.
+- Everything missing for completeness goes to «Відкриті питання», with options and a recommendation.
+- Every intent has an author and date. Quotes of key wording are verbatim.
+- A main feature is a folder `docs/intent/NN-<slug>/` (2026-12-21): the main spec `00-spec.md` brings together all
+  detail documents `F-NNN-<slug>.md` in that folder. What has been worked out is not deleted or compressed, only
+  deepened; a new detail is a new `F-NNN` in its feature's folder. A direction that fits no feature is a new folder
+  with the next number.
 
-## DOC3. Ідентифікатори і трасування
+## DOC3. Identifiers and tracing
 
-| Префікс | Що це | Де визначено |
+| Prefix | What it is | Where defined |
 | --- | --- | --- |
-| `FG-NN` | основна фіча (тека) | `docs/intent/NN-<slug>/00-spec.md` |
-| `F-NNN` | документ деталей фічі | `docs/intent/NN-<slug>/F-NNN-<slug>.md` |
-| `G-<term>` | термін глосарія | `docs/intent/glossary.md` |
-| `ADR-NNN` | архітектурне рішення | `docs/architecture/adr/ADR-NNN-<slug>.md` |
-| `K-NNN` | контракт між треками: API, схема, токени дизайну, макет | `docs/architecture/contracts.md` |
-| `S<N>.<T>` | етап N, трек T | `ROADMAP.md` |
-| `X<N>` | наскрізне рішення, що не є архітектурою | `docs/decisions.md` |
+| `FG-NN` | main feature (folder) | `docs/intent/NN-<slug>/00-spec.md` |
+| `F-NNN` | feature detail document | `docs/intent/NN-<slug>/F-NNN-<slug>.md` |
+| `G-<term>` | glossary term | `docs/intent/glossary.md` |
+| `ADR-NNN` | architecture decision | `docs/architecture/adr/ADR-NNN-<slug>.md` |
+| `K-NNN` | contract between tracks: API, schema, design tokens, mockup | `docs/architecture/contracts.md` |
+| `S<N>.<T>` | stage N, track T | `ROADMAP.md` |
+| `X<N>` | cross-cutting decision that is not architecture | `docs/decisions.md` |
 
-Номери не перевикористовуються: скасована фіча лишається з позначкою «скасовано». Документ нижчого етапу посилається на
-ідентифікатори вищого (крок → трек → ADR → `F-NNN`). Матриця трасування `F-NNN → компоненти → треки` — у
+Numbers are not reused: a cancelled feature stays with the mark «скасовано». A document of a lower stage refers to the
+identifiers of higher ones (step → track → ADR → `F-NNN`). The traceability matrix `F-NNN → components → tracks` is in
 `docs/architecture/traceability.md`.
 
-`G-<term>` і `S<N>.<T>` — ідентифікатори документів; правила `G1`, `S1` у `docs/engineering/` — інше.
+`G-<term>` and `S<N>.<T>` are document identifiers; the rules `G1`, `S1` in `docs/engineering/` are something else.
 
-## DOC4. Статуси
+## DOC4. Statuses
 
-- Намір: `чернетка` → `узгоджено` → `в архітектурі` → `в плані` → `реалізовано` (або `відкладено`, `скасовано`).
+- Intent: `чернетка` → `узгоджено` → `в архітектурі` → `в плані` → `реалізовано` (or `відкладено`, `скасовано`).
 - ADR: `запропоновано` → `прийнято` → `замінено ADR-NNN`.
-- Опис кроку: `проєкт` → `узгоджено` → `реалізовано`.
-- `узгоджено` і `прийнято` ставлять лише за словом людини. Агент пише `чернетка`, `запропоновано`, `проєкт`.
+- Step description: `проєкт` → `узгоджено` → `реалізовано`.
+- `узгоджено` and `прийнято` are set only on the user's word. The agent writes `чернетка`, `запропоновано`, `проєкт`.
 
-## DOC5. Кілька учасників
+## DOC5. Several participants
 
-- Писати наміри можуть усі. Фіча, яку описав не власник продукту, потребує його погодження (рядок «Погоджено: хто,
-  дата»); дизайнову фічу погоджує ще й дизайнер.
-- Контракт `K-NNN` погоджують усі, чиїх треків він стосується.
-- Документ має одного власника на момент правки: хто взяв файл у роботу, той і править; решта пише зауваження у
-  «Відкриті питання» або в PR.
-- Зміни спільних файлів (`docs/intent/README.md`, `ROADMAP.md`, `contracts.md`, `glossary.md`) — малими окремими
-  комітами, щоб злиття гілок не конфліктувало.
+- Everyone may write intents. A feature described by someone other than the product owner needs their approval (line
+  «Погоджено: хто, дата»); a design feature is also approved by the designer.
+- A contract `K-NNN` is approved by everyone whose tracks it concerns.
+- A document has one owner at the time of editing: whoever took the file into work edits it; others write remarks in
+  «Відкриті питання» or in the PR.
+- Changes to shared files (`docs/intent/README.md`, `ROADMAP.md`, `contracts.md`, `glossary.md`) go in small separate
+  commits, so that branch merges do not conflict.
 
-## DOC6. Паралельність плану
+## DOC6. Plan parallelism
 
-- Етап ROADMAP складається з треків. Трек має одного власника (конкретний учасник або «будь-хто»), свій вхід (`F-NNN`,
-  `K-NNN`), свій вихід і критерій «готово».
-- Залежність між треками — лише через контракт `K-NNN`. Контракт фіксується першим окремим кроком; після цього треки
-  йдуть паралельно (споживач — проти моку за контрактом).
-- Два треки одного етапу не пишуть ті самі файли. Якщо доводиться — це один трек або спершу контракт.
-- Трек розміром на одну гілку й один ланцюжок підсесій; більший ділиться.
+- A ROADMAP stage consists of tracks. A track has one owner (a specific participant or "anyone"), its input (`F-NNN`,
+  `K-NNN`), its output and a "done" criterion.
+- A dependency between tracks goes only through a contract `K-NNN`. The contract is fixed as the first separate step;
+  after that the tracks run in parallel (the consumer against a mock of the contract).
+- Two tracks of one stage do not write the same files. If they have to, it is one track or first a contract.
+- A track is sized for one branch and one chain of sub-sessions; a bigger one is split.
 
-## DOC7. Обсяг і формат
+## DOC7. Size and format
 
-- Намір: 60–200 рядків. Архітектурний документ: до 300. ADR: до 120. Опис кроку: 150–350.
-- Формат — ворота `python tools/check_markdown.py <файли>` (MD1–MD5), 0 знахідок.
-- Діаграми — Mermaid у блоці коду (рендериться в GitHub).
-- Нічого не дублювати: посилатися на файл і ідентифікатор.
+- Intent: 60–200 lines. Architecture document: up to 300. ADR: up to 120. Step description: 150–350.
+- Format: gates `python tools/check_markdown.py <files>` (MD1–MD5), 0 findings.
+- Diagrams are Mermaid in a code block (renders on GitHub).
+- Duplicate nothing: refer to the file and identifier.
 
-## DOC8. Відкладене і рішення
+## DOC8. Deferred items and decisions
 
-- Відкладене («потім», «після першої версії») — одразу в `docs/deferred.md` з посиланням на `F-NNN`.
-- Рішення, ухвалене агентом або оркестратором за людину, — у журнал (`docs/decisions.md` або ADR) з позначкою «на
-  перегляд».
+- Deferred ("later", "after the first version"): right away into `docs/deferred.md` with a reference to `F-NNN`.
+- A decision made by an agent or the coordinator for the user goes into the decision log (`docs/decisions.md` or ADR)
+  with the mark «на перегляд».

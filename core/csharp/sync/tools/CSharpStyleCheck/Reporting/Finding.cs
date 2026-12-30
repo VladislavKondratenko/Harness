@@ -1,6 +1,6 @@
 namespace CSharpStyleCheck.Reporting;
 
-/// <summary>Одна знахідка: файл, рядок (з 1), правило і повідомлення українською.</summary>
+/// <summary>One finding: file, line (from 1), rule and message.</summary>
 internal sealed record class Finding
 {
     public required string Path { get; init; }

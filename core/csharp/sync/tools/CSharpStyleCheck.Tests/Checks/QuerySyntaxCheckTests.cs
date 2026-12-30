@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class QuerySyntaxCheckTests
 {
-    [Theory(DisplayName = "Синтаксис запитів LINQ — знахідка, ланцюжок методів — ні")]
+    [Theory(DisplayName = "LINQ query syntax is a finding, a method chain is not")]
     [InlineData("int[] Find(int[] rows) => (from row in rows where row > 1 select row).ToArray();", "S35:1")]
     [InlineData("int[] Find(int[] rows) => rows.Where(row => row > 1).ToArray();", "")]
     public void Check_ReportsQuerySyntax(string members, string expected)

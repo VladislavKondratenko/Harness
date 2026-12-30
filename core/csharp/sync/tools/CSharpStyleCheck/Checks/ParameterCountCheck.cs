@@ -8,8 +8,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace CSharpStyleCheck.Checks;
 
 /// <summary>
-/// S13: не більше 3 параметрів у методу; конструктори, реалізації інтерфейсів фреймворку (`ILogger.Log`) і перевизначення
-/// (`override`) методів базового класу не рахуються: сигнатуру задає фреймворк.
+/// S13: at most 3 parameters per method; constructors, implementations of framework interfaces (`ILogger.Log`) and
+/// overrides (`override`) of base class methods do not count: the framework sets the signature.
 /// </summary>
 internal sealed class ParameterCountCheck : IStyleCheck
 {
@@ -25,7 +25,7 @@ internal sealed class ParameterCountCheck : IStyleCheck
             bool isFrameworkSignature = FrameworkContractMethods.IsImplementation(function.Node) || IsOverride(function.Node);
             if (count > MaxParameters && isFrameworkSignature is false)
             {
-                string message = $"метод `{function.Name}` має {count} параметрів, ліміт {MaxParameters}";
+                string message = $"method `{function.Name}` has {count} parameters, limit is {MaxParameters}";
                 yield return file.CreateFinding(function.Anchor, Rule, message);
             }
         }

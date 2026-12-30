@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace CSharpStyleCheck.Checks.Names;
 
 /// <summary>
-/// Читає необов'язковий `tools/style-verbs.local.txt`: слова через пробіл чи з нового рядка, `#` починає коментар.
+/// Reads the optional `tools/style-verbs.local.txt`: words separated by spaces or new lines, `#` starts a comment.
 /// </summary>
 internal static partial class LocalVocabularyReader
 {
@@ -25,7 +25,7 @@ internal static partial class LocalVocabularyReader
         List<string> verbs = [.. words.Where(word => CreateVerbPattern().IsMatch(word))];
         List<string> handlerMethods = [.. words.Where(word => CreateHandlerMethodPattern().IsMatch(word))];
         string? unknown = words.Except(verbs).Except(handlerMethods).FirstOrDefault();
-        string? error = unknown is null ? null : $"{RelativePath}: `{unknown}` — не дієслово і не `IНазва.Метод`";
+        string? error = unknown is null ? null : $"{RelativePath}: `{unknown}` — neither a verb nor `IName.Method`";
         return new() { Verbs = verbs, HandlerMethods = handlerMethods, Error = error };
     }
 

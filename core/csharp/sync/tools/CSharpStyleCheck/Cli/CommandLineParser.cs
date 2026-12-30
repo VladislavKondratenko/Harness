@@ -1,6 +1,6 @@
 namespace CSharpStyleCheck.Cli;
 
-/// <summary>Розбір аргументів: шляхи (файли чи теки) і прапорець `--summary`.</summary>
+/// <summary>Argument parsing: paths (files or folders) and the `--summary` flag.</summary>
 internal static class CommandLineParser
 {
     private const string SummaryFlag = "--summary";
@@ -19,7 +19,7 @@ internal static class CommandLineParser
             }
             else if (argument.StartsWith(OptionPrefix, StringComparison.Ordinal))
             {
-                error ??= $"невідомий параметр {argument}";
+                error ??= $"unknown option {argument}";
             }
             else
             {
@@ -35,10 +35,10 @@ internal static class CommandLineParser
     {
         if (paths.Count == 0)
         {
-            return "не вказано жодного шляху";
+            return "no path given";
         }
 
         string? missing = paths.FirstOrDefault(path => File.Exists(path) is false && Directory.Exists(path) is false);
-        return missing is null ? null : $"шлях не існує: {missing}";
+        return missing is null ? null : $"path does not exist: {missing}";
     }
 }

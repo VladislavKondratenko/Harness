@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CSharpStyleCheck.Checks;
 
-/// <summary>S12: вкладеність блоків керування не глибша за 2; switch-вираз не рахується, `else if` лишається на своєму рівні.</summary>
+/// <summary>S12: control block nesting no deeper than 2; a switch expression does not count, `else if` stays level.</summary>
 internal sealed class NestingDepthCheck : IStyleCheck
 {
     private const string Rule = "S12";
@@ -26,7 +26,7 @@ internal sealed class NestingDepthCheck : IStyleCheck
             StatementSyntax? deep = function.Body is null ? null : FindDeepStatement(function.Body, 0);
             if (deep is not null)
             {
-                string message = $"у `{function.Name}` вкладеність блоків керування глибша за {MaxDepth}";
+                string message = $"in `{function.Name}` control blocks are nested deeper than {MaxDepth}";
                 yield return file.CreateFinding(deep, Rule, message);
             }
         }

@@ -1,12 +1,12 @@
 namespace CSharpStyleCheck.Reporting;
 
-/// <summary>Форматує знахідки: повний перелік або лише кількість за правилами; в обох випадках — рядок «Разом».</summary>
+/// <summary>Formats findings: the full list or only counts per rule; both end with the "Total" line.</summary>
 internal static class FindingFormatter
 {
     public static IEnumerable<string> Format(IReadOnlyList<Finding> findings, bool summary)
     {
         IEnumerable<string> body = summary ? FormatRuleCounts(findings) : findings.Select(FormatLine);
-        return body.Append($"Разом: {findings.Count}");
+        return body.Append($"Total: {findings.Count}");
     }
 
     public static string FormatLine(Finding finding)

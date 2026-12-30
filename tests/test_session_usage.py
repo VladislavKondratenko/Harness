@@ -32,7 +32,7 @@ class SessionUsageTests(unittest.TestCase):
 
     def test_answer_written_in_several_lines_counts_once(self):
         usage = self.collect([answer("a", call("1", "Read")), answer("a", call("2", "Read"))])
-        self.assertEqual(5, usage.tokens["m"]["вихід"])
+        self.assertEqual(5, usage.tokens["m"]["output"])
         self.assertEqual(2, usage.calls["Read"])
         self.assertEqual(111, usage.peak)
 
@@ -49,7 +49,7 @@ class SessionUsageTests(unittest.TestCase):
 
     def test_oversized_agent_is_counted(self):
         usage = self.collect([answer("a", read=250_000)], "s/subagents/agent.jsonl")
-        self.assertEqual((0, 1, 1), (usage.sessions, usage.agents, usage.longest["контекст понад 200k"]))
+        self.assertEqual((0, 1, 1), (usage.sessions, usage.agents, usage.longest["context over 200k"]))
 
     def test_finds_project_and_its_worktrees_only(self):
         for name in ["D--Shop", "D--Shop--claude-worktrees-a", "D--Shopping"]:

@@ -1,33 +1,33 @@
 #!/usr/bin/env sh
-# Керований файл Harness: у проєкті не правити.
-# Мобільні ворота: стиль, тести й збірка з каталогу mobile/. Їх викликають ворота проєкту і
-# tools/check-mobile-push.sh, тож список задач і перевірка середовища — лише тут.
+# Managed Harness file: do not edit in the project.
+# Mobile gates: style, tests and build from the mobile/ directory. The project gates and tools/check-mobile-push.sh
+# call them, so the task list and the environment check are only here.
 #
-#   sh tools/mobile-gates.sh            — запускати з кореня репозиторію
-#   sh tools/mobile-gates.sh --quiet    — аргументи передаються в gradlew
+#   sh tools/mobile-gates.sh            : run from the repository root
+#   sh tools/mobile-gates.sh --quiet    : arguments are passed to gradlew
 #
-# Вихід 0 — зелено, 1 — червоно, 3 — пропущено: немає Java чи Android SDK.
-# Пропущено лише тести iOS — код той самий, а рядок про це йде ще й у файл @@PREFIX@@_SKIPPED_FILE (домовленість — у
-# tools/gates.sh).
+# Exit 0: green, 1: red, 3: skipped: no Java or Android SDK.
+# Only iOS tests skipped: the same code, and a line about it also goes to the @@PREFIX@@_SKIPPED_FILE file (the
+# convention is in tools/gates.sh).
 set -eu
 
 ROOT=$(git rev-parse --show-toplevel)
 
 if ! java -version >/dev/null 2>&1 || { [ -z "${ANDROID_HOME:-}" ] && [ ! -f "$ROOT/mobile/local.properties" ]; }; then
-  echo "Мобільні перевірки ПРОПУЩЕНО: тут немає Java чи Android SDK (ANDROID_HOME або mobile/local.properties)." >&2
+  echo "Mobile checks SKIPPED: no Java or Android SDK here (ANDROID_HOME or mobile/local.properties)." >&2
   exit 3
 fi
 
 tasks="staticAnalysis jvmTest :androidApp:assembleDebug"
-# Симулятор iOS є лише на Mac з Xcode.
+# The iOS simulator exists only on a Mac with Xcode.
 if xcrun --find simctl >/dev/null 2>&1; then
   tasks="$tasks iosSimulatorArm64Test"
 else
-  echo "Тести iOS ПРОПУЩЕНО: потрібен Mac із Xcode."
-  echo "тести iOS: потрібен Mac із Xcode" >>"${@@PREFIX@@_SKIPPED_FILE:-/dev/null}"
+  echo "iOS tests SKIPPED: a Mac with Xcode is required."
+  echo "iOS tests: a Mac with Xcode is required" >>"${@@PREFIX@@_SKIPPED_FILE:-/dev/null}"
 fi
 
-echo "Мобільні перевірки: $tasks"
+echo "Mobile checks: $tasks"
 cd "$ROOT/mobile"
-# shellcheck disable=SC2086 # список задач ділиться пробілами навмисно
+# shellcheck disable=SC2086 # the task list is deliberately split on spaces
 ./gradlew --parallel --continue "$@" $tasks || exit 1

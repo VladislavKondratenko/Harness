@@ -4,10 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace CSharpStyleCheck.Checks.Functions;
 
 /// <summary>
-/// Реалізації методів зовнішнього інтерфейсу фреймворку (`ILogger.Log`, `IAsyncActionFilter.OnActionExecutionAsync`,
-/// `IAuthorizationMiddlewareResultHandler.HandleAsync`): назву й параметри задає фреймворк, тож C1 і S13 їх не
-/// перевіряють. Метод рахується реалізацією, якщо тип прямо називає інтерфейс у списку базових типів (неявна
-/// реалізація) або метод реалізовано явно (`void ILogger.Log(...)`).
+/// Implementations of external framework interface methods (`ILogger.Log`, `IAsyncActionFilter.OnActionExecutionAsync`,
+/// `IAuthorizationMiddlewareResultHandler.HandleAsync`): the framework sets name and parameters, so C1 and S13 do not
+/// check them. A method counts as an implementation if the type names the interface directly in its base list (implicit
+/// implementation) or the method is implemented explicitly (`void ILogger.Log(...)`).
 /// </summary>
 internal static class FrameworkContractMethods
 {

@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
-# Перед push: попередження про main (docs/engineering/git-workflow.md, G13) і, якщо є, перевірки мобільного.
-# Увімкнути один раз на клон: git config core.hooksPath .githooks
+# Before a push: a warning about main (docs/engineering/git-workflow.md, G13) and, if present, mobile checks.
+# Enable once per clone: git config core.hooksPath .githooks
 set -eu
 
 tools="$(git rev-parse --show-toplevel)/tools"
-# Список того, що пушать, git дає один раз, а потрібен він кожному скрипту.
+# git gives the list of what is pushed once, and every script needs it.
 refs=$(cat)
 
 printf '%s\n' "$refs" | sh "$tools/warn-push-main.sh" "$@"

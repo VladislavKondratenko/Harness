@@ -1,4 +1,4 @@
-"""Шукає приватне в тому, що стане публічним: назви проєктів, шляхи, адреси, секрети."""
+"""Looks for private content in what becomes public: project names, paths, addresses, secrets."""
 
 import argparse
 import json
@@ -12,10 +12,10 @@ REGISTRY = ROOT / "projects.local.json"
 ALLOW_MARK = "scan:allow"
 GENERIC = {
     "email": re.compile(r"\b[\w.+-]+@(?!example\.|anthropic\.com|users\.noreply\.github\.com)[\w-]+\.[a-z]{2,}\b", re.I),
-    "локальна IP-адреса": re.compile(r"\b(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+\b"),
-    "шлях Windows": re.compile(r"(?<![A-Za-z])[A-Z]:[\\/]+\w"),
-    "домашня тека": re.compile(r"(?<![\w.])/(?:home|Users)/\w+"),
-    "секрет": re.compile(
+    "local IP address": re.compile(r"\b(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+\b"),
+    "Windows path": re.compile(r"(?<![A-Za-z])[A-Z]:[\\/]+\w"),
+    "home folder": re.compile(r"(?<![\w.])/(?:home|Users)/\w+"),
+    "secret": re.compile(
         r"gh[opsu]_\w{30,}|github_pat_\w{30,}|sk-[\w-]{20,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY"
     ),
 }
@@ -34,8 +34,8 @@ def load_terms(registry: Path) -> list:
 def build_patterns(terms: list) -> dict:
     patterns = dict(GENERIC)
     if terms:
-        # Лише ліва межа слова: інакше `Name` не знайде відмінків і складених назв. `@` — частина @@змінної@@.
-        patterns["приватна назва"] = re.compile(r"(?<![\w@])(?:" + "|".join(map(re.escape, terms)) + ")")
+        # Left word boundary only: otherwise `Name` misses inflected and compound names. `@` is part of a @@variable@@.
+        patterns["private name"] = re.compile(r"(?<![\w@])(?:" + "|".join(map(re.escape, terms)) + ")")
     return patterns
 
 
@@ -60,7 +60,7 @@ def decode(data: bytes) -> str:
 
 
 def scan_tree(root: Path, patterns: dict) -> list:
-    """Файли, які є або можуть потрапити в git: ігноровані не рахуються."""
+    """Files that are or may get into git: ignored ones do not count."""
     findings = []
     for path in decode(git(root, "ls-files", "-coz", "--exclude-standard")).split("\0"):
         if path and (root / path).is_file():
@@ -79,7 +79,7 @@ def scan_staged(root: Path, patterns: dict) -> list:
 
 
 def read_blobs(root: Path) -> list:
-    """Усі версії всіх файлів одним процесом git: окремий на кожен файл тривав би хвилини."""
+    """All versions of all files in one git process: one process per file would take minutes."""
     listed = [line.partition(" ") for line in decode(git(root, "rev-list", "--objects", "--all")).splitlines()]
     paths = {sha: path for sha, _, path in listed if path}
     output = git(root, "cat-file", "--batch", stdin="\n".join(paths).encode() + b"\n") if paths else b""
@@ -95,9 +95,9 @@ def read_blobs(root: Path) -> list:
 
 
 def scan_history(root: Path, patterns: dict) -> list:
-    """Усі коміти всіх гілок: повідомлення, автори й кожна версія кожного файлу."""
+    """All commits of all branches: messages, authors and every version of every file."""
     log = decode(git(root, "log", "--all", "--format=%h %ae %ce%n%B"))
-    findings = scan_text("історія комітів", log, patterns)
+    findings = scan_text("commit history", log, patterns)
     for sha, path, content in read_blobs(root):
         findings += scan_text(f"{sha[:8]} {path}", path + "\n" + content, patterns)
     return findings
@@ -107,23 +107,23 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--staged", action="store_true", help="лише те, що піде в коміт")
-    mode.add_argument("--message", type=Path, help="файл із повідомленням коміту")
-    mode.add_argument("--history", action="store_true", help="робоче дерево й уся історія, перед push")
+    mode.add_argument("--staged", action="store_true", help="only what goes into the commit")
+    mode.add_argument("--message", type=Path, help="file with the commit message")
+    mode.add_argument("--history", action="store_true", help="working tree and the whole history, before a push")
     options = parser.parse_args()
     terms = load_terms(REGISTRY)
     patterns = build_patterns(terms)
     if options.message:
-        findings = scan_text("повідомлення", options.message.read_text(encoding="utf-8"), patterns)
+        findings = scan_text("message", options.message.read_text(encoding="utf-8"), patterns)
     elif options.staged:
         findings = scan_staged(ROOT, patterns)
     else:
         findings = scan_tree(ROOT, patterns)
         if options.history:
             findings += scan_history(ROOT, patterns)
-    print("\n".join(findings) or "Приватного не знайдено.")
+    print("\n".join(findings) or "Nothing private found.")
     if not terms:
-        print("Увага: немає projects.local.json, назви проєктів не перевірялися.")
+        print("Warning: no projects.local.json, project names were not checked.")
     return 1 if findings else 0
 
 

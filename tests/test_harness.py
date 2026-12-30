@@ -135,7 +135,7 @@ class RealCoreTests(unittest.TestCase):
         for kind in ("sync", "seed"):
             for path, text in harness.render(ROOT / "core", project, kind).items():
                 with self.subTest(path=path):
-                    self.assertTrue(text.endswith("\n"), "немає переносу в кінці")
+                    self.assertTrue(text.endswith("\n"), "no trailing newline")
 
     def test_agents_and_skills_have_readable_frontmatter(self):
         files = [*ROOT.glob("core/*/sync/dot-claude/**/*.md"), *ROOT.glob(".claude/**/*.md")]
@@ -146,9 +146,9 @@ class RealCoreTests(unittest.TestCase):
                 header = harness.read(file).split("---\n")[1]
                 keys = {}
                 for line in header.splitlines():
-                    self.assertRegex(line, r"^[a-z-]+: \S", "кожен ключ — одним рядком")
+                    self.assertRegex(line, r"^[a-z-]+: \S", "each key on one line")
                     key, value = line.split(": ", 1)
-                    self.assertTrue(value[0] in "\"'" or ": " not in value, f"{key}: двокрапка без лапок ламає YAML")
+                    self.assertTrue(value[0] in "\"'" or ": " not in value, f"{key}: an unquoted colon breaks YAML")
                     keys[key] = value
                 required = {"name", "description"}
                 if file.parent.name == "agents":
@@ -168,7 +168,7 @@ class PrivateScanTests(unittest.TestCase):
         return private_scan.scan_text("file", text, private_scan.build_patterns(list(terms)))
 
     def test_finds_private_content(self):
-        samples = ["проєкт Acme", "AcmeOrders", "D:" + "/Work", "/home/" + "user", "gho_" + "a" * 36]
+        samples = ["project Acme", "AcmeOrders", "D:" + "/Work", "/home/" + "user", "gho_" + "a" * 36]
         samples += ["me@corp.io", "host 192.168.1.7"]  # scan:allow
         for sample in samples:
             with self.subTest(sample=sample):
@@ -189,10 +189,10 @@ class PrivateScanTests(unittest.TestCase):
 
             git("init", "-q")
             (root / "note.md").write_text("Acme\n", encoding="utf-8")
-            (root / "other.md").write_text("чисто\n", encoding="utf-8")
+            (root / "other.md").write_text("clean\n", encoding="utf-8")
             git("add", "-A")
             git("commit", "-qm", "first")
-            (root / "note.md").write_text("чисто й тут\n", encoding="utf-8")
+            (root / "note.md").write_text("clean here too\n", encoding="utf-8")
             git("commit", "-qam", "second")
             patterns = private_scan.build_patterns(["Acme"])
             self.assertEqual([], private_scan.scan_tree(root, patterns))

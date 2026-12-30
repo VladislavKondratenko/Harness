@@ -1,6 +1,6 @@
 namespace CSharpStyleCheck.Sources;
 
-/// <summary>Шлях для виводу: відносно поточного каталогу, з `/`; поза ним — абсолютний.</summary>
+/// <summary>Path for output: relative to the current folder, with `/`; outside it — absolute.</summary>
 internal static class PathDisplay
 {
     private const string ParentPrefix = "..";

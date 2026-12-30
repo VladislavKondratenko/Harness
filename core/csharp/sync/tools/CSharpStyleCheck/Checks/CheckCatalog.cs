@@ -3,7 +3,7 @@ using CSharpStyleCheck.Checks.Names;
 
 namespace CSharpStyleCheck.Checks;
 
-/// <summary>Перелік усіх перевірок інструмента; нова перевірка додається тут.</summary>
+/// <summary>List of all checks of the tool; a new check is added here.</summary>
 internal static class CheckCatalog
 {
     public static IReadOnlyList<IStyleCheck> ListAll(LocalVocabulary vocabulary)

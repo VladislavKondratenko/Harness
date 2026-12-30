@@ -1,84 +1,85 @@
-# Витяг правил для рефакторингу
+# Rules digest for refactoring
 
-> Керований файл Harness: у проєкті не правити. Доповнення проєкту —
-> `docs/engineering/local/refactoring-rules-digest.md`, якщо є; за суперечності діє воно.
+> Managed Harness file: do not edit in the project. Project supplement:
+> `docs/engineering/local/refactoring-rules-digest.md`, if present; it wins on conflict.
 
-Стислий перелік правил, під які приводить код рефакторинг C# на кроках «назви», «вирази й ділянки», «розмір».
-Це **витяг, а не джерело**: повні тексти — у [code-principles.md](code-principles.md) і
-[code-style-csharp.md](code-style-csharp.md). Усе, чого тут немає (доступ, EF, тести), на цих кроках не чіпається.
+A short list of the rules that C# refactoring brings code to on the steps "names", "expressions and sections", "size".
+It is a **digest, not the source**: full texts are in [code-principles.md](code-principles.md) and
+[code-style-csharp.md](code-style-csharp.md). Whatever is not here (access, EF, tests) is not touched on these steps.
 
-## Назви (C1)
+## Names (C1)
 
-- Назва мовою предметної області, без скорочень і заглушок (`data`, `tmp`, `raw`, `buf`). Величина несе одиницю чи
-  вид: `periodDays`, `weightKg`, `orderCount` (кількість — `...Count`, а не `orders`).
-- Метод — дієслово, точне: `Compute` / `Build` / `Load` / `Write` / `Find`, а не `Process`, `Handle`, `Do`.
-  `Compute` — розрахунок нового значення за формулою (`ComputeOrderTotal`), не `Calculate`; `Find` — пошук чи вибір із
-  наявної колекції (`FindOpenOrders`); `List*` — перелік зі сховища, `Get*` — одна річ, яка має бути.
-  Словник перевірки (`tools/style-verbs.local.txt`) не розширювати словами, що не називають дії предметної області.
-- Булеве — питання: `Is` / `Has` / `Can` / `Should`.
-- Метод, що сам споживає випадкові числа, — `Draw*`, а не `Compute*` / `Build*`; оркестратор, що викликає `Draw*`
-  інших сервісів, — за своєю дією. Група сирих чисел — модель `*Draws` / `*Rolls`.
-- Не перейменовуються назви, які задає контракт: `Handle` / `HandleAsync` обробника, колбек `On*` у типі `*Observer` /
-  `*Listener`, `InitializeAsync` / `DisposeAsync` контракту `IAsyncLifetime`, примітиви генератора `Next*`, реалізації
-  інтерфейсів фреймворку, перевизначення методів базового чи згенерованого класу.
-- `Next*` — лише метод, що зсуває стан генератора і повертає наступне значення; чистий пошук наступного за часом —
-  `FindNext*` (`FindNextDeliveryDate`). Інструмент цього не розрізняє.
-- Однолітерних назв немає. Винятки: змінна циклу `for`; `x` / `y` у `IComparer.Compare`; параметр лямбди з одного
-  простого виразу в один рядок (`Where(x => x.IsActive)`). У лямбді з тілом чи на кілька рядків параметр названо за
-  змістом (`order`, `row`).
-- Нова назва має розкривати намір, а не просто бути довшою: `lastDayStart`, а не `lastMoment`.
+- A name in the language of the domain, without abbreviations and placeholders (`data`, `tmp`, `raw`, `buf`). A quantity
+  carries its unit or kind: `periodDays`, `weightKg`, `orderCount` (a count is `...Count`, not `orders`).
+- A method is a verb, a precise one: `Compute` / `Build` / `Load` / `Write` / `Find`, not `Process`, `Handle`, `Do`.
+  `Compute` — calculating a new value by a formula (`ComputeOrderTotal`), not `Calculate`; `Find` — searching or
+  selecting from an existing collection (`FindOpenOrders`); `List*` — a listing from storage, `Get*` — one thing that
+  must exist. Do not extend the check's vocabulary (`tools/style-verbs.local.txt`) with words that do not name an action
+  of the domain.
+- A boolean is a question: `Is` / `Has` / `Can` / `Should`.
+- A method that itself consumes random numbers is `Draw*`, not `Compute*` / `Build*`; an orchestrator that calls
+  `Draw*` of other services is named after its own action. A group of raw numbers is a `*Draws` / `*Rolls` model.
+- Names set by a contract are not renamed: `Handle` / `HandleAsync` of a handler, an `On*` callback in an `*Observer` /
+  `*Listener` type, `InitializeAsync` / `DisposeAsync` of the `IAsyncLifetime` contract, generator primitives `Next*`,
+  implementations of framework interfaces, overrides of methods of a base or generated class.
+- `Next*` is only a method that advances the generator state and returns the next value; a pure search for the next one
+  in time is `FindNext*` (`FindNextDeliveryDate`). The tool does not distinguish this.
+- There are no single-letter names. Exceptions: a `for` loop variable; `x` / `y` in `IComparer.Compare`; the parameter
+  of a lambda of one simple expression on one line (`Where(x => x.IsActive)`). In a lambda with a body or over several
+  lines the parameter is named by meaning (`order`, `row`).
+- A new name must reveal intent, not just be longer: `lastDayStart`, not `lastMoment`.
 
-## Вирази (S21, S22, S23, S24)
+## Expressions (S21, S22, S23, S24)
 
-- **В аргументі — не більше однієї дії.** Просте значення: назва, константа, літерал, доступ до члена чи індексу
-  (`order.Id`, `rows[index + 1]`). Дозволено одну дію над простими: одна операція чи порівняння (`count + 1`) або
-  один виклик із простими аргументами (`start.AddDays(shift)`).
-- У названу змінну йде: виклик у виклику з виразом; виклик із лямбдою чи кортежем в аргументі іншого виклику
-  (`names.AddRange(goods.Select(...))`, `Assert.True(map.TryGet((a, b), out _))`); ланцюжок із двох і більше
-  викликів; операція над результатом виклику; `&&` / `||`; умовний вираз.
-  `new ...{ }` з ініціалізатором в аргумент не передається ніколи.
-- Те саме для підстановок `$"..."`: просте значення або одна дія з форматом.
-- Вкладеність лишається лише як технічне обмеження: усередині лямбди запиту EF (репозиторії), у лямбдах-білдерах
-  бібліотек у `Registrations.cs`, `Program.cs`, `*Extensions.cs`, конфігураціях EF, у складених ключах EF.
-- Результат `await` — у змінну перед зверненням до члена (S23).
-- Змінна, що лише повертається наступним рядком, не потрібна (S24); змінних для аргументів це не стосується.
-- Літерал зі змістом — іменована константа, у тестах теж (S21). Назва — за змістом (`NextDay`), не за значенням
+- **No more than one action per argument.** A simple value: a name, constant, literal, member or index access
+  (`order.Id`, `rows[index + 1]`). One action on simple ones is allowed: one operation or comparison (`count + 1`) or
+  one call with simple arguments (`start.AddDays(shift)`).
+- Goes into a named variable: a call within a call with an expression; a call with a lambda or tuple in an argument of
+  another call (`names.AddRange(goods.Select(...))`, `Assert.True(map.TryGet((a, b), out _))`); a method chain of two
+  or more calls; an operation on a call result; `&&` / `||`; a conditional expression.
+  `new ...{ }` with an initializer is never passed as an argument.
+- The same for `$"..."` holes: a simple value or one action with a format.
+- Nesting stays only as a technical limitation: inside an EF query lambda (repositories), in library builder lambdas in
+  `Registrations.cs`, `Program.cs`, `*Extensions.cs`, EF configurations, in composite EF keys.
+- The result of `await` goes into a variable before accessing a member (S23).
+- A variable that is only returned on the next line is not needed (S24); this does not concern variables for arguments.
+- A literal with a meaning is a named constant, in tests too (S21). The name is by meaning (`NextDay`), not by value
   (`OneDay`).
-- Мета — прибрати вкладеність, а не кожен вираз.
+- The goal is to remove nesting, not every expression.
 
-## Ділянки (S26)
+## Sections (S26)
 
-- Рядки, що разом роблять одну дію (підготовка, guard, операція, `return`), стоять поруч; між ділянками — один
-  порожній рядок. Суцільне тіло і порожній рядок після кожного рядка — обидва порушення.
-- Однорідні рядки (реєстрації, присвоєння) — один блок. У тесті Arrange / Act / Assert — три ділянки (T4):
-  очікуване — в Arrange, обчислене з результату Act — окремим абзацом між Act і Assert. Змінна, винесена з одного
-  рядка Act, лишається в Act; дія над щойно створеною змінною Arrange (`Shuffle`) — в Arrange. У тестовому класі
-  спершу тести, потім приватні помічники.
+- Lines that together do one action (preparation, guard, operation, `return`) stand together; between sections — one
+  empty line. A solid body and an empty line after every line are both violations.
+- Homogeneous lines (registrations, assignments) are one block. In a test, Arrange / Act / Assert are three sections
+  (T4): the expected is in Arrange, what is computed from the Act result is a separate paragraph between Act and
+  Assert. A variable extracted from one Act line stays in Act; an action on a just created Arrange variable (`Shuffle`)
+  is in Arrange. In a test class the tests come first, then the private helpers.
 
-## Розмір (S11–S13, S32, S1, A2)
+## Size (S11–S13, S32, S1, A2)
 
-- Метод до 30 рядків, клас до 200, вкладеність до 2, до 3 параметрів.
-- Методів усередині методів і лямбд із тілом замість них немає (S32); вкладених типів немає (S1): приватний метод,
-  свій файл.
-- Тека — за предметом чи дією, до 10 файлів; без `Services`, `Repositories`, `Models`, `Validators` тощо (A2). Файли
-  переносить `sh tools/move-to-subcase.sh`, а не агент.
-- Довге тіло розбивається на названі приватні кроки **без зміни порядку обчислень**.
+- A method up to 30 lines, a class up to 200, nesting up to 2, up to 3 parameters.
+- No methods inside methods and no lambdas with a body instead of them (S32); no nested types (S1): a private method,
+  its own file.
+- A folder is by subject or action, up to 10 files; no `Services`, `Repositories`, `Models`, `Validators` and the like
+  (A2). Files are moved by `sh tools/move-to-subcase.sh`, not by an agent.
+- A long body is split into named private steps **without changing the order of computations**.
 
-## Прибирання (S31)
+## Cleanup (S31)
 
-- Невикористані `using`, мертвий і закоментований код — видалити.
+- Unused `using`, dead and commented-out code — delete.
 
-## Чого рефакторинг не чіпає
+## What refactoring does not touch
 
-- Порядок обчислень із плаваючою комою, ітерацій, викликів генератора випадкових чисел, сортування; лінивість LINQ
-  і short-circuit умов. Виносячи вираз у змінну, зберігай порядок обчислення аргументів.
-- Усе, що видно ззовні: тексти, які йдуть у файли, БД, повідомлення чи stdout; коди виходу; контракти `.proto` і REST;
-  ключі й формат збережених даних; публічні контракти між проєктами; сутності EF, міграції.
-- Помилки в коді — у «Found bugs» звіту, не виправляти.
+- The order of floating-point computations, iterations, random generator calls, sorting; LINQ laziness and
+  short-circuit of conditions. When extracting an expression into a variable, keep the evaluation order of arguments.
+- Everything visible from outside: texts that go into files, the database, messages or stdout; exit codes; `.proto`
+  and REST contracts; keys and format of stored data; public contracts between projects; EF entities, migrations.
+- Bugs in the code go into "Found bugs" of the report, do not fix them.
 
-## Зліпок і самоперевірка
+## Behavior lock and self-check
 
-- Зліпок поведінки знімає координатор до першої хвилі: `sh tools/behavior-lock.sh snapshot`, після кожної хвилі —
-  `verify`. Без зліпка `verify` падає: порівнювати нема з чим.
-- Перед звітом: `dotnet run --project tools/CSharpStyleCheck -- <свої теки чи файли>`. Знахідки у своїх файлах —
-  виправити або пояснити в «Rule exceptions» (публічний контракт, технічне обмеження).
+- The behavior lock is taken by the coordinator before the first wave: `sh tools/behavior-lock.sh snapshot`, after each
+  wave — `verify`. Without a lock `verify` fails: there is nothing to compare with.
+- Before the report: `dotnet run --project tools/CSharpStyleCheck -- <your folders or files>`. Findings in your files —
+  fix them or explain in "Rule exceptions" (public contract, technical limitation).

@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class ShortNameCheckTests
 {
-    [Theory(DisplayName = "Локальні змінні й лямбди: однолітерні назви ловляться, винятки — ні")]
+    [Theory(DisplayName = "Local variables and lambdas: one-letter names are caught, exceptions are not")]
     [InlineData("int x = 1;", "C1:1")]
     [InlineData("int total = 1, y = 2;", "C1:1")]
     [InlineData("Func<int> f = () => 1;", "C1:1")]
@@ -30,7 +30,7 @@ public sealed class ShortNameCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Fact(DisplayName = "Параметр багаторядкової лямбди-виразу — знахідка")]
+    [Fact(DisplayName = "A parameter of a multi-line expression lambda is a finding")]
     public void Check_ReportsParameterOfMultiLineLambda()
     {
         string body = """
@@ -43,7 +43,7 @@ public sealed class ShortNameCheckTests
         Assert.Equal("C1:1", result);
     }
 
-    [Theory(DisplayName = "Поля й параметри методів: однолітерні назви ловляться")]
+    [Theory(DisplayName = "Method fields and parameters: one-letter names are caught")]
     [InlineData("private int f;", "C1:1")]
     [InlineData("void Run(int n) { }", "C1:1")]
     [InlineData("Sample(int n) { }", "C1:1")]

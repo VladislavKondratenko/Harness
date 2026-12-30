@@ -5,11 +5,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CSharpStyleCheck.Checks;
 
-/// <summary>S16: без `var`, завжди явний тип.</summary>
+/// <summary>S16: no `var`, always an explicit type.</summary>
 internal sealed class VarKeywordCheck : IStyleCheck
 {
     private const string Rule = "S16";
-    private const string Message = "`var` заборонено: напиши явний тип (для `new` — target-typed `new()`)";
+    private const string Message = "`var` is forbidden: write the explicit type (for `new` — target-typed `new()`)";
 
     public IEnumerable<Finding> Check(SourceFile file)
     {

@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace CSharpStyleCheck.Checks;
 
 /// <summary>
-/// C1: локальна змінна, параметр чи поле з назвою в одну літеру; винятки — `_`, змінна `for`, однорядкова лямбда-вираз
-/// і параметри `x` / `y` методу `Compare` у типі, що реалізує `IComparer&lt;T&gt;` (конвенція .NET).
+/// C1: a local variable, parameter or field with a one-letter name; exceptions — `_`, the `for` variable, a one-line
+/// expression lambda, `x` / `y` parameters of `Compare` in a type implementing `IComparer&lt;T&gt;` (.NET convention).
 /// </summary>
 internal sealed class ShortNameCheck : IStyleCheck
 {
@@ -23,7 +23,7 @@ internal sealed class ShortNameCheck : IStyleCheck
         {
             if (name.Text.Length == 1 && name.Text != Discard)
             {
-                string message = $"назва `{name.Text}` закоротка: назви за змістом";
+                string message = $"name `{name.Text}` is too short: name by meaning";
                 yield return file.CreateFinding(name, Rule, message);
             }
         }

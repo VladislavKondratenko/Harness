@@ -1,11 +1,11 @@
-"""Статичний перевірник стилю Python: те, чого не бачать ruff і mypy.
+"""Static Python style checker: what ruff and mypy do not see.
 
-Керований файл Harness: у проєкті не правити.
+Managed Harness file: do not edit in the project.
 
-Перевіряє P5 (лише `import *`), P7, P11, P12, P24, P25, P32 (`docs/engineering/code-style-python.md`)
-і C1 (`code-principles.md`);
-диск не міняє. Запуск: `python tools/check_python_style.py [шляхи...] [--summary]`; Python 3.12+.
-Без шляхів перевіряє поточний каталог. Код виходу: 0 — знахідок немає, 1 — є, 2 — помилка аргументів.
+Checks P5 (only `import *`), P7, P11, P12, P24, P25, P32 (`docs/engineering/code-style-python.md`)
+and C1 (`code-principles.md`);
+does not change the disk. Run: `python tools/check_python_style.py [paths...] [--summary]`; Python 3.12+.
+Without paths it checks the current directory. Exit code: 0 — no findings, 1 — findings, 2 — argument error.
 """
 
 import argparse
@@ -20,7 +20,7 @@ SKIPPED_DIRECTORY_NAMES = frozenset({".git", ".venv", "__pycache__", "generated"
 MAX_MODULE_LINES = 500  # P24
 MAX_FUNCTION_LINES = 40  # P12
 MAX_NESTING_DEPTH = 2  # P12
-MAX_INDEX_LOOP_LINES = 3  # P11: виняток для `i` у короткому циклі
+MAX_INDEX_LOOP_LINES = 3  # P11: exception for `i` in a short loop
 INDEX_NAME = "i"
 MAX_SHORT_NAME_LENGTH = 2  # P11
 RULE_ORDER = ("SYNTAX", "P5", "P7", "P11", "P12", "P24", "P25", "P32", "C1")
@@ -40,12 +40,12 @@ UNARY_ACTION_TYPES = (ast.Not, ast.Invert, ast.USub)
 INDEX_ARITHMETIC_TYPES = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod)
 
 BANNED_NAME_MESSAGES = {
-    "df": "назва `df` заборонена: назви таблицю за змістом рядків (`order_rows`) або `table`",
-    "y": "назва `y` заборонена: назви виміряне за змістом (`actual_minutes`)",
-    "y_hat": "назва `y_hat` заборонена: назви передбачене за змістом (`predicted_minutes`)",
+    "df": "name `df` is forbidden: name the table by what its rows hold (`order_rows`) or `table`",
+    "y": "name `y` is forbidden: name the measured value by meaning (`actual_minutes`)",
+    "y_hat": "name `y_hat` is forbidden: name the predicted value by meaning (`predicted_minutes`)",
 }
 
-# Перше слово назви функції мусить бути одним із цих дієслів (C1). Розмиті `process`, `handle`, `do` свідомо відсутні.
+# The first word of a function name must be one of these verbs (C1). Vague `process`, `handle`, `do` are left out.
 ALLOWED_VERB_TEXT = (
     "add append apply assert build can check close collect compare compute configure contains convert count create "
     "decode delete describe detect draw drop encode ensure estimate evaluate expand extract fill filter find fit "
@@ -59,7 +59,7 @@ ALLOWED_VERBS = frozenset(ALLOWED_VERB_TEXT.split())
 
 @dataclass(frozen=True, slots=True)
 class Finding:
-    """Одна знахідка: файл, рядок, правило й повідомлення українською."""
+    """One finding: file, line, rule and message."""
 
     path: str
     line: int
@@ -69,7 +69,7 @@ class Finding:
 
 @dataclass(frozen=True, slots=True)
 class DefinedName:
-    """Назва, яку код вводить (змінна, параметр, ціль циклу), і її рядок."""
+    """A name the code introduces (variable, parameter, loop target) and its line."""
 
     name: str
     line: int
@@ -85,7 +85,7 @@ def _list_parameters(args: ast.arguments) -> list[ast.arg]:
 
 
 def _build_dotted_name(node: ast.expr) -> str | None:
-    """Крапкова назва `a.b.c` для ланцюжка атрибутів від назви; інакше `None`."""
+    """Dotted name `a.b.c` for an attribute chain starting at a name; otherwise `None`."""
     parts: list[str] = []
     current = node
     while isinstance(current, ast.Attribute):
@@ -102,7 +102,7 @@ def _extract_call_name(func: ast.expr) -> str:
     dotted = _build_dotted_name(func)
     if dotted is None and isinstance(func, ast.Attribute):
         return func.attr
-    return dotted or "(без назви)"
+    return dotted or "(unnamed)"
 
 
 def _check_annotations(tree: ast.Module, path: str) -> Iterator[Finding]:
@@ -110,15 +110,15 @@ def _check_annotations(tree: ast.Module, path: str) -> Iterator[Finding]:
         parameters = _list_parameters(node.args)
         missing = [item for item in parameters if item.annotation is None and item.arg not in SELF_NAMES]
         for parameter in missing:
-            message = f"параметр `{parameter.arg}` функції `{node.name}` без анотації типу"
+            message = f"parameter `{parameter.arg}` of function `{node.name}` has no type annotation"
             yield Finding(path, parameter.lineno, "P7", message)
         if node.returns is None:
-            message = f"функція `{node.name}` без анотації результату"
+            message = f"function `{node.name}` has no return annotation"
             yield Finding(path, node.lineno, "P7", message)
 
 
 def _count_function_lines(node: FunctionNode) -> int:
-    """Довжина функції в рядках без рядка документації."""
+    """Function length in lines, without the docstring."""
     total = node.end_lineno - node.lineno + 1
     if ast.get_docstring(node, clean=False) is None:
         return total
@@ -128,7 +128,7 @@ def _count_function_lines(node: FunctionNode) -> int:
 
 
 def _iterate_child_bodies(statement: ast.stmt) -> Iterator[list[ast.stmt]]:
-    """Вкладені тіла керівної конструкції; `elif` лишається на рівні свого `if`."""
+    """Nested bodies of a control statement; `elif` stays at the level of its `if`."""
     yield statement.body
     if isinstance(statement, TRY_TYPES):
         for handler in statement.handlers:
@@ -143,7 +143,7 @@ def _iterate_child_bodies(statement: ast.stmt) -> Iterator[list[ast.stmt]]:
 
 
 def _iterate_deep_statements(statements: list[ast.stmt], depth: int) -> Iterator[ast.stmt]:
-    """Керівні конструкції глибше за ліміт; вкладені функції рахуються окремо."""
+    """Control statements deeper than the limit; nested functions are counted separately."""
     for statement in statements:
         if not isinstance(statement, CONTROL_TYPES):
             continue
@@ -159,17 +159,17 @@ def _check_function_size(tree: ast.Module, path: str) -> Iterator[Finding]:
     for node in _walk_functions(tree):
         line_count = _count_function_lines(node)
         if line_count > MAX_FUNCTION_LINES:
-            message = f"функція `{node.name}` має {line_count} рядків, ліміт {MAX_FUNCTION_LINES}"
+            message = f"function `{node.name}` has {line_count} lines, limit {MAX_FUNCTION_LINES}"
             yield Finding(path, node.lineno, "P12", message)
         deep_statements = _iterate_deep_statements(node.body, 0)
         deep_statement = next(deep_statements, None)
         if deep_statement is not None:
-            message = f"у функції `{node.name}` вкладеність керівних конструкцій глибша за {MAX_NESTING_DEPTH}"
+            message = f"function `{node.name}` nests control statements deeper than {MAX_NESTING_DEPTH}"
             yield Finding(path, deep_statement.lineno, "P12", message)
 
 
 def _find_exempt_targets(node: ast.AST) -> list[ast.Name]:
-    """Імена `i` у цілі циклу з коротким тілом (виняток P11); у генераторах тіло — один рядок."""
+    """Names `i` in the target of a short loop (P11 exception); a comprehension body counts as one line."""
     if isinstance(node, ast.comprehension):
         target = node.target
         body_lines = 1
@@ -185,7 +185,7 @@ def _find_exempt_targets(node: ast.AST) -> list[ast.Name]:
 
 
 def _list_defined_names(node: ast.AST, exempt_keys: set[int]) -> list[DefinedName]:
-    """Назви, які вузол вводить: змінна, параметри функції, змінна `except ... as`."""
+    """Names the node introduces: variable, function parameters, the `except ... as` variable."""
     if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
         target_key = id(node)
         if target_key in exempt_keys:
@@ -207,13 +207,13 @@ def _check_names(tree: ast.Module, path: str) -> Iterator[Finding]:
         message = BANNED_NAME_MESSAGES.get(name)
         is_short = len(name) <= MAX_SHORT_NAME_LENGTH and name.strip("_") != ""
         if message is None and is_short:
-            message = f"назва `{name}` закоротка: назви за змістом (`order_rows`, `total_by_customer`)"
+            message = f"name `{name}` is too short: name it by meaning (`order_rows`, `total_by_customer`)"
         if message is not None:
             yield Finding(path, defined.line, "P11", message)
 
 
 def _is_exempt_function(node: FunctionNode) -> bool:
-    """Dunder-методи, `main`, тести, хуки pytest (`pytest_*`), фікстури, властивості."""
+    """Dunder methods, `main`, tests, pytest hooks (`pytest_*`), fixtures, properties."""
     name = node.name
     is_dunder = name.startswith("__") and name.endswith("__")
     if is_dunder or name.startswith(("test_", "pytest_")) or name == "main":
@@ -232,30 +232,30 @@ def _check_function_names(tree: ast.Module, path: str) -> Iterator[Finding]:
         first_word = words[0].lower()
         if first_word == "" or first_word in ALLOWED_VERBS or _is_exempt_function(node):
             continue
-        message = f"назва функції `{node.name}` не починається з дієслова"
+        message = f"function name `{node.name}` does not start with a verb"
         yield Finding(path, node.lineno, "C1", message)
 
 
 def _check_script_hygiene(tree: ast.Module, path: str) -> Iterator[Finding]:
-    """P25: без `sys.path.insert` / `sys.path.append`; P5: без `from x import *`."""
+    """P25: no `sys.path.insert` / `sys.path.append`; P5: no `from x import *`."""
     nodes = list(ast.walk(tree))
     calls = [node for node in nodes if isinstance(node, ast.Call)]
     for call in calls:
         dotted = _build_dotted_name(call.func)
         if dotted in FORBIDDEN_CALLS:
-            message = f"виклик `{dotted}` заборонений: запускай сценарії як модулі (`python -m ...`)"
+            message = f"call `{dotted}` is forbidden: run scripts as modules (`python -m ...`)"
             yield Finding(path, call.lineno, "P25", message)
     imports = [node for node in nodes if isinstance(node, ast.ImportFrom)]
     for statement in imports:
         imported_names = [alias.name for alias in statement.names]
         if "*" in imported_names:
             module = "." * statement.level + (statement.module or "")
-            message = f"імпорт із зірочкою `from {module} import *`"
+            message = f"star import `from {module} import *`"
             yield Finding(path, statement.lineno, "P5", message)
 
 
 def _is_every_expression_simple(nodes: Iterable[ast.expr | None]) -> bool:
-    """Усі вирази прості; `None` (ключ `**x` у словнику, порожня межа зрізу) пропускається."""
+    """All expressions are simple; `None` (a `**x` key in a dict, an empty slice bound) is skipped."""
     simple_flags = [_is_simple_expression(node) for node in nodes if node is not None]
     return all(simple_flags)
 
@@ -265,7 +265,7 @@ def _list_substitutions(node: ast.JoinedStr) -> list[ast.expr]:
 
 
 def _is_simple_expression(node: ast.expr) -> bool:
-    """Просте значення (P32): назва, константа, лямбда, ланцюжок доступу, літерал із простих."""
+    """Simple value (P32): name, constant, lambda, access chain, literal of simple values."""
     if isinstance(node, SIMPLE_LEAF_TYPES):
         return True
     if isinstance(node, ast.UnaryOp):
@@ -288,14 +288,14 @@ def _is_simple_expression(node: ast.expr) -> bool:
 
 
 def _is_simple_index(node: ast.expr | None) -> bool:
-    """Індекс чи межа зрізу: просте значення або проста арифметика над простими (`rows[a + 1]`), але не фільтр."""
+    """Index or slice bound: a simple value or plain arithmetic on simple ones (`rows[a + 1]`), not a filter."""
     if isinstance(node, ast.BinOp) and isinstance(node.op, INDEX_ARITHMETIC_TYPES):
         return _is_every_expression_simple([node.left, node.right])
     return node is None or _is_simple_expression(node)
 
 
 def _is_single_action(node: ast.expr) -> bool:
-    """Одна дія над простими значеннями: операція, порівняння, унарна операція або виклик простого ланцюжка."""
+    """One action on simple values: operation, comparison, unary operation or a call of a simple chain."""
     if isinstance(node, ast.BinOp):
         return _is_every_expression_simple([node.left, node.right])
     if isinstance(node, ast.Compare):
@@ -310,7 +310,7 @@ def _is_single_action(node: ast.expr) -> bool:
 
 
 def _is_acceptable_expression(node: ast.expr) -> bool:
-    """Дозволено як аргумент виклику чи підстановку f-рядка: просте значення або одна дія (P32)."""
+    """Allowed as a call argument or f-string substitution: a simple value or one action (P32)."""
     if isinstance(node, ast.JoinedStr):
         flags = [_is_acceptable_expression(value) for value in _list_substitutions(node)]
         return all(flags)
@@ -318,20 +318,20 @@ def _is_acceptable_expression(node: ast.expr) -> bool:
 
 
 def _check_call_arguments(node: ast.Call, path: str) -> Iterator[Finding]:
-    """P32: одна знахідка на аргумент із двома діями й більше; f-рядки перевіряє `_check_fstring`."""
+    """P32: one finding per argument with two actions or more; f-strings are checked by `_check_fstring`."""
     call_name = _extract_call_name(node.func)
     keyword_values = [keyword.value for keyword in node.keywords]
     for argument in [*node.args, *keyword_values]:
         if isinstance(argument, ast.JoinedStr) or _is_acceptable_expression(argument):
             continue
-        message = f"більше однієї дії в аргументі виклику `{call_name}`: винеси в змінну з назвою за змістом"
+        message = f"more than one action in an argument of `{call_name}`: move it into a variable named by meaning"
         yield Finding(path, argument.lineno, "P32", message)
 
 
 def _check_fstring(node: ast.JoinedStr, path: str) -> Iterator[Finding]:
     for value in _list_substitutions(node):
         if not _is_acceptable_expression(value):
-            message = "більше однієї дії в підстановці f-рядка: винеси значення в змінну з назвою за змістом"
+            message = "more than one action in an f-string substitution: move it into a variable named by meaning"
             yield Finding(path, value.lineno, "P32", message)
 
 
@@ -357,35 +357,35 @@ def _iterate_findings(tree: ast.Module, source: str, path: str) -> Iterator[Find
     source_lines = source.splitlines()
     line_count = len(source_lines)
     if line_count > MAX_MODULE_LINES:
-        message = f"модуль має {line_count} рядків, ліміт {MAX_MODULE_LINES}: розбий за предметом"
+        message = f"module has {line_count} lines, limit {MAX_MODULE_LINES}: split it by subject"
         yield Finding(path, 1, "P24", message)
     for checker in TREE_CHECKERS:
         yield from checker(tree, path)
 
 
 def check_source(source: str, path: str) -> list[Finding]:
-    """Перевіряє текст модуля; файл, що не парситься, дає знахідку `SYNTAX`, а не помилку."""
+    """Checks module text; a file that does not parse gives a `SYNTAX` finding, not an error."""
     try:
         tree = ast.parse(source)
     except SyntaxError as error:
         line = error.lineno or 1
-        message = f"файл не парситься: {error.msg}"
+        message = f"file does not parse: {error.msg}"
         return [Finding(path, line, "SYNTAX", message)]
     return list(_iterate_findings(tree, source, path))
 
 
 def check_file(file: Path, display_path: str) -> list[Finding]:
-    """Читає файл у UTF-8 і перевіряє його; нечитабельний файл — знахідка `SYNTAX`."""
+    """Reads a file as UTF-8 and checks it; an unreadable file is a `SYNTAX` finding."""
     try:
         source = file.read_text(encoding="utf-8-sig")
     except (UnicodeDecodeError, OSError) as error:
-        message = f"файл не читається: {error}"
+        message = f"file cannot be read: {error}"
         return [Finding(display_path, 1, "SYNTAX", message)]
     return check_source(source, display_path)
 
 
 def _expand_path(path: Path) -> Iterator[Path]:
-    """Файл як є; каталог — усі `.py` крім каталогів зі `SKIPPED_DIRECTORY_NAMES`."""
+    """A file as is; a directory — all `.py` except directories in `SKIPPED_DIRECTORY_NAMES`."""
     if path.is_file():
         yield path
         return
@@ -397,7 +397,7 @@ def _expand_path(path: Path) -> Iterator[Path]:
 
 
 def collect_python_files(paths: list[Path]) -> list[Path]:
-    """Розгортає файли й каталоги у відсортований список `.py` без дублікатів."""
+    """Expands files and directories into a sorted list of `.py` files without duplicates."""
     files = {file for path in paths for file in _expand_path(path)}
     return sorted(files)
 
@@ -411,7 +411,7 @@ def _format_path(path: Path) -> str:
 
 
 def check_paths(paths: list[Path]) -> list[Finding]:
-    """Перевіряє всі файли за шляхами; знахідки відсортовані за шляхом і рядком."""
+    """Checks all files under the paths; findings are sorted by path and line."""
     findings: list[Finding] = []
     for file in collect_python_files(paths):
         display_path = _format_path(file)
@@ -422,12 +422,12 @@ def check_paths(paths: list[Path]) -> list[Finding]:
 
 
 def format_finding(finding: Finding) -> str:
-    """Рядок знахідки: `шлях:рядок [ПРАВИЛО] повідомлення`."""
+    """Finding line: `path:line [RULE] message`."""
     return f"{finding.path}:{finding.line} [{finding.rule}] {finding.message}"
 
 
 def count_by_rule(findings: list[Finding]) -> dict[str, int]:
-    """Кількість знахідок за правилами у фіксованому порядку."""
+    """Number of findings per rule in a fixed order."""
     rules = [finding.rule for finding in findings]
     return {rule: rules.count(rule) for rule in RULE_ORDER if rule in rules}
 
@@ -439,16 +439,16 @@ def _format_rule_cells(findings: list[Finding]) -> str:
 
 
 def format_totals(findings: list[Finding]) -> str:
-    """Підсумок: кількість за правилом і разом."""
+    """Totals: count per rule and overall."""
     total = len(findings)
     if total == 0:
-        return "Підсумок: знахідок немає; разом: 0"
+        return "Summary: no findings; total: 0"
     cells = _format_rule_cells(findings)
-    return f"Підсумок: {cells}; разом: {total}"
+    return f"Summary: {cells}; total: {total}"
 
 
 def render_summary_table(findings: list[Finding]) -> list[str]:
-    """Таблиця «файл → кількість за правилами»."""
+    """Table "file → count per rule"."""
     grouped: dict[str, list[Finding]] = {}
     for finding in findings:
         grouped.setdefault(finding.path, []).append(finding)
@@ -458,21 +458,21 @@ def render_summary_table(findings: list[Finding]) -> list[str]:
     for path, file_findings in grouped.items():
         cells = _format_rule_cells(file_findings)
         total = len(file_findings)
-        lines.append(f"{path:<{width}}  {cells}  разом={total}")
+        lines.append(f"{path:<{width}}  {cells}  total={total}")
     return lines
 
 
 def parse_arguments(argv: list[str] | None) -> argparse.Namespace:
-    """Розбирає аргументи командного рядка; помилка аргументів завершує процес кодом 2."""
-    parser = argparse.ArgumentParser(description="Перевірка стилю Python за docs/engineering/code-style-python.md")
-    parser.add_argument("paths", nargs="*", type=Path, help="файли чи каталоги; за замовчуванням поточний каталог")
-    parser.add_argument("--summary", action="store_true", help="лише таблиця «файл → кількість за правилами»")
+    """Parses command-line arguments; an argument error ends the process with code 2."""
+    parser = argparse.ArgumentParser(description="Python style check per docs/engineering/code-style-python.md")
+    parser.add_argument("paths", nargs="*", type=Path, help="files or directories; the current directory by default")
+    parser.add_argument("--summary", action="store_true", help="only the table 'file → count per rule'")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Точка входу: 0 — знахідок немає, 1 — є, 2 — помилка аргументів."""
-    for stream in (sys.stdout, sys.stderr):  # українські повідомлення в UTF-8 незалежно від кодування консолі Windows
+    """Entry point: 0 — no findings, 1 — findings, 2 — argument error."""
+    for stream in (sys.stdout, sys.stderr):  # UTF-8 output whatever the Windows console encoding
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
             reconfigure(encoding="utf-8")
@@ -480,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     roots = arguments.paths or [DEFAULT_ROOT]
     missing = [root for root in roots if not root.exists()]
     for root in missing:
-        message = f"Помилка: шлях не існує: {root}"
+        message = f"Error: path does not exist: {root}"
         print(message, file=sys.stderr)
     if missing:
         return 2

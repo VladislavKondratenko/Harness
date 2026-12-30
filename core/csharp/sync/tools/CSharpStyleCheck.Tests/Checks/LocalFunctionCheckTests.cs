@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class LocalFunctionCheckTests
 {
-    [Theory(DisplayName = "Метод усередині методу — знахідка, приватний метод класу й коротка лямбда — ні")]
+    [Theory(DisplayName = "A method inside a method is a finding, a private class method and a short lambda are not")]
     [InlineData("void Run() { Save(); void Save() { } }", "S32:1")]
     [InlineData("void Run() { Save(); static void Save() { } }", "S32:1")]
     [InlineData("void Run() { Save(); async Task Save() { await Do(); } }", "S32:1")]

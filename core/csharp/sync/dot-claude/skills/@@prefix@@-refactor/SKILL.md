@@ -5,65 +5,68 @@ argument-hint: "Scope to refactor (project, slice, folder or wave number from re
 user-invocable: true
 ---
 
-# Рефакторинг наявного коду
+# Refactoring existing code
 
-> Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-refactor.md`, якщо є: за суперечності діє
-> доповнення.
+> Managed Harness file. First read the supplement `docs/engineering/local/skill-refactor.md`, if present; it wins on
+> conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Ти — координатор. Сам пишеш лише дрібне (1–3 файли), решту — агенти `@@prefix@@-refactorer`. Одна умова важить більше
-за всі правила стилю: **поведінка не змінюється**.
+You are the coordinator. You write only small things yourself (1–3 files), the rest goes to `@@prefix@@-refactorer`
+agents. One condition outweighs all style rules: **behaviour does not change**.
 
-**Інші мови.** Хвилі, ворота й рев'ю ті самі, але виконавець — агент цієї мови зі словами «рефакторинг без зміни
-видимої поведінки» в постановці, замість `behavior-lock.sh` — повні ворота мови із зеленими наявними тестами, правила
-— її файл стилю.
+**Other languages.** Waves, gates and review are the same, but the implementer is that language's agent with the words
+"refactoring without changing visible behaviour" in the brief, instead of `behavior-lock.sh` — the language's full gates
+with green existing tests, the rules are its style file.
 
-## 0. Одна хвиля — одна сесія
+## 0. One wave — one session
 
-Координатор перечитує історію сесії на кожному кроці, тож довга сесія коштує більше за всіх агентів разом.
+The coordinator re-reads the session history on every step, so a long session costs more than all agents together.
 
-- Хвиля починається у свіжій сесії: `/@@prefix@@-refactor хвиля N`. Тут уже була інша робота — не починай: нову підсесію
-  запускає оркестратор.
-- Пам'ять між хвилями — лише файли: `docs/engineering/refactoring-backlog.md` (план, числа, уроки, відкриті питання;
-  немає — створи на першій хвилі) і зліпок поведінки. Хвилю закрито (§8) — зупинись.
-- Вивід команд — короткий: `--summary`, `tail`, `grep`; довгий журнал — у файл.
+- A wave starts in a fresh session: `/@@prefix@@-refactor wave N`. If other work has already been done in this
+  session, do not start:
+  the coordinator launches a new sub-session.
+- The only memory between waves is files: `docs/engineering/refactoring-backlog.md` (plan, numbers, lessons, open
+  questions; none — create it on the first wave) and the behavior lock. Once the wave is closed (§8), stop.
+- Command output is short: `--summary`, `tail`, `grep`; a long log goes into a file.
 
-**Паралельні доріжки** (якщо їх названо в backlog) — кожна у своїй сесії й worktree з гілкою від `@@branch@@`:
+**Parallel tracks** (if the backlog names them) — each in its own session and worktree with a branch from `@@branch@@`:
 
-- спершу `sh tools/prepare-worktree.sh`, якщо є; зліпок у worktree знімають окремо, бо він прив'язаний до коміту;
-- кожному `--artifacts-path` — свій суфікс доріжки, інакше паралельні збірки затирають одна одній DLL;
-- чіпай лише проєкти своєї доріжки; перейменування, що виходить за них, — у відкриті питання;
-- у backlog дописуй лише рядок своєї хвилі; нові дієслова словника `CSharpStyleCheck` — окремим комітом. Конфлікт у цих
-  файлах розв'язує той, хто зливає другим;
-- повних `verify` водночас — не більше двох-трьох на машину.
+- first `sh tools/prepare-worktree.sh`, if present; the lock in a worktree is taken separately, because it is bound to a
+  commit;
+- give every `--artifacts-path` its own track suffix, otherwise parallel builds overwrite each other's DLLs;
+- touch only the projects of your track; a rename that goes beyond them goes into open questions;
+- in the backlog append only your wave's line; new verbs of the `CSharpStyleCheck` vocabulary go in a separate commit.
+  A conflict in these files is resolved by whoever merges second;
+- no more than two or three full `verify` at once per machine.
 
-## 1. Правила і план
+## 1. Rules and plan
 
-Прочитай: у backlog — «План хвиль» і «Rule gaps»; `docs/engineering/refactoring-rules-digest.md`; для кроку структури
-— пункт A2 в `architecture.md`. Повні файли правил — точково.
+Read: in the backlog — «План хвиль» (wave plan; the backlog is written in Ukrainian) and "Rule gaps";
+`docs/engineering/refactoring-rules-digest.md`; for the structure step — item A2 in `architecture.md`. Full rule files —
+precisely.
 
-Правил під час рефакторингу не міняють. Правило суперечить іншому чи не працює на справжньому коді — запиши в «Rule
-gaps» і спитай людину.
+Rules are not changed during refactoring. A rule contradicts another or does not work on real code — write it in "Rule
+gaps" and ask the user.
 
-## 2. Чи можна починати
+## 2. Whether you may start
 
-Зупинись і спитай людину, якщо:
+Stop and ask the user if:
 
-- в обсязі є чужі незакомічені зміни або з тими самими файлами працює інша сесія;
-- треба змінити публічний контракт між проєктами, `.proto`, схему БД, формат повідомлень, коди виходу, ключі
-  конфігурації чи шляхи API;
-- зліпка немає і зняти його не можна: не збирається, тести червоні, бракує сервісів для тестів із БД.
+- the scope has foreign uncommitted changes or another session works with the same files;
+- a public contract between projects, `.proto`, database schema, message format, exit codes, configuration keys or API
+  paths have to change;
+- there is no lock and it cannot be taken: does not build, tests are red, services for database tests are missing.
 
-Гілка — від свіжої `@@branch@@`.
+The branch is from a fresh `@@branch@@`.
 
-## 3. Зліпок поведінки
+## 3. Behavior lock
 
-Один раз, до першої хвилі, з чистого дерева на коміті, від якого йде гілка:
+Once, before the first wave, from a clean tree on the commit the branch starts from:
 
 ```sh
 sh tools/behavior-lock.sh snapshot
@@ -72,86 +75,88 @@ dotnet run --project tools/CSharpStyleCheck --artifacts-path "${TMPDIR:-${TEMP:-
   -- src tests --summary
 ```
 
-Зліпок зберігає кількість попереджень збірки (шар `build`) і зелених тестів (шар `test`). Решта — стартові числа для
-backlog.
+The lock stores the number of build warnings (layer `build`) and green tests (layer `test`). The rest are starting
+numbers for the backlog.
 
-- Тести із зовнішніми сервісами мають справді виконатися, а не пропуститися: пропущене — неповний зліпок. Скажи людині,
-  чого не покрито, і хвиль, що це зачіпають, не починай.
-- Результат — файли, розрахунки чи звіти — тестами не покрито? Додай шар із їхніми хешами на сталих вхідних даних.
-- Посеред рефакторингу зліпка не перезнімай: новий після змін нічого не доводить.
+- Tests with external services must really run, not be skipped: a skipped one means an incomplete lock. Tell the user
+  what is not covered, and do not start the waves this affects.
+- The result — files, calculations or reports — is not covered by tests? Add a layer with their hashes on fixed input
+  data.
+- Do not retake the lock in the middle of a refactoring: a new one after changes proves nothing.
 
-## 4. Порядок робіт
+## 4. Order of work
 
-1. **Автоматичне.** `dotnet format` для того, що виправляє аналізатор. Окремий коміт.
-2. **Структура** (A2, S3) — скриптом, без агента. План «старий шлях → новий шлях» (рядок на файл, разом із
-   дзеркальними тестами) поклади в тимчасовий файл, перевір `sh tools/move-to-subcase.sh <план> --dry-run`, виконай.
-   Далі `verify` і окремий коміт.
-3. **Назви** (C1): змінні, параметри, приватні й `internal` методи.
-4. **Вирази й ділянки** (S22, S26).
-5. **Розмір** (S11, S12, S32): розбиття довгих методів, винесення вкладених.
+1. **Automatic.** `dotnet format` for what the analyzer fixes. A separate commit.
+2. **Structure** (A2, S3) — by script, without an agent. Put the plan "old path → new path" (a line per file, together
+   with mirrored tests) into a temporary file, check with `sh tools/move-to-subcase.sh <plan> --dry-run`, execute. Then
+   `verify` and a separate commit.
+3. **Names** (C1): variables, parameters, private and `internal` methods.
+4. **Expressions and sections** (S22, S26).
+5. **Size** (S11, S12, S32): splitting long methods, extracting nested ones.
 
-Проєкти — від листя (шлюз, точки входу) до спільного, щоб перенесення в спільному коді не ламало хвиль, що ще в
-роботі. Сервіси, які не посилаються один на одного, можуть іти окремими доріжками.
+Projects go from the leaves (gateway, entry points) to the shared ones, so that a move in shared code does not break
+waves still in progress. Services that do not reference each other may go in separate tracks.
 
-## 5. Одиниці й запуск (O9)
+## 5. Units and launch (O9)
 
-- Одиниця — один підкейс або зріз: 10–20 файлів разом із тестами. Одиниці хвилі не мають спільних файлів.
-  Перейменування, що зачіпає чужі файли, — по одній одиниці за раз.
-- «Гарячі» файли (`Registrations.cs`, `Program.cs`, `.csproj`) — в одній одиниці хвилі.
-- Розкладку тек вирішуєш ти — за залежностями, а не за назвами файлів; незвичну погоджуєш із людиною. Однофайлових тек
-  немає.
-- Sonnet за замовчуванням; `model: opus` — лише з рядком «Opus, бо …»: щоб розбити код, треба зрозуміти обчислення чи
-  стан (O2).
-- Покажи план таблицею й продовжуй. Усі агенти хвилі — в одному повідомленні:
+- A unit is one subcase or slice: 10–20 files together with tests. Units of a wave have no common files.
+  A rename that touches others' files — one unit at a time.
+- "Hot" files (`Registrations.cs`, `Program.cs`, `.csproj`) are in one unit of a wave.
+- You decide the folder layout — by dependencies, not by file names; agree an unusual one with the user. There are no
+  single-file folders.
+- Sonnet by default; `model: opus` — only with the line "Opus because: …": to split the code one has to understand
+  computations or state (O2).
+- Show the plan as a table and continue. All agents of a wave go in one message:
 
 ```text
-Задача: <що привести до правил: номери правил і кроки з §4>
-Файли: <шляхи, які можна змінювати>
-Прочитані факти: <хто користується типами, що змінюються; назви, яких не чіпати>
-Не чіпати: <публічні контракти, тексти, порядок обчислень у конкретних місцях>
-Ворота: gates allowed | no gates; суфікс каталогу артефактів: <A-1>
-Opus, бо: <причина>                                        (лише якщо model: opus)
+Task: <what to bring to the rules: rule numbers and steps from §4>
+Files: <paths that may be changed>
+Facts read: <who uses the types being changed; names not to touch>
+Do not touch: <public contracts, texts, order of computations in specific places>
+Gates: gates allowed | no gates; artifacts folder suffix: <A-1>
+Opus because: <reason>                                        (only if model: opus)
 ```
 
-Правил своїми словами не переказуй: переказ розходиться з текстом. Пиши номери. Вимагай у звіті числа перевірки стилю
-до й після.
+Do not retell rules in your own words: a retelling diverges from the text. Write numbers. Require the style check
+numbers before and after in the report.
 
-## 6. Ворота хвилі
+## 6. Wave gates
 
 ```sh
 sh tools/behavior-lock.sh verify
 sh tools/check-structure.sh --summary
 dotnet run --project tools/CSharpStyleCheck --artifacts-path "${TMPDIR:-${TEMP:-/tmp}}/@@prefix@@-csstyle" \
-  -- <теки хвилі> --summary
+  -- <wave folders> --summary
 ```
 
-- Усередині хвилі — лише зачеплений шар: `LAYERS="build" sh tools/behavior-lock.sh verify`. Повний `verify` — один раз
-  наприкінці хвилі, у фоні й твоїми руками, а не агента.
-- Розбіжність — це зміна поведінки. **Зліпка не підганяй:** знайди правку (`git bisect` або відкат одиниць по одній) і
-  поверни виконавцеві.
-- Кількість порушень не зростає, а в обсязі хвилі падає до нуля або до переліку свідомих винятків.
-- З червоними воротами далі не йди. Після рев'ю й виправлень останньої хвилі — один раз `sh tools/gates.sh --full`,
-  якщо скрипт є (O10).
+- Inside a wave — only the affected layer: `LAYERS="build" sh tools/behavior-lock.sh verify`. A full `verify` — once at
+  the end of the wave, in the background and by your hands, not an agent's.
+- A divergence is a change of behaviour. **Do not adjust the lock:** find the edit (`git bisect` or rolling back units
+  one by one) and return it to the implementer.
+- The number of violations does not grow, and within the wave's scope drops to zero or to a list of deliberate
+  exceptions.
+- With red gates do not go further. After review and fixes of the last wave — `sh tools/gates.sh --full` once, if the
+  script exists (O10).
 
-## 7. Рев'ю після кожної хвилі
+## 7. Review after each wave
 
-Це виняток з O10: зміну поведінки шукають одразу. `@@prefix@@-reviewer`, `changed-code`, `Контекст: рефакторинг`, ≤ 25
-файлів; у рядку «Ворота» — що вже перевірив інструмент. Рев'юер шукає зміну поведінки й назви, що довші, але не
-ясніші.
+This is an exception to O10: behaviour change is looked for right away. `@@prefix@@-reviewer`, `changed-code`,
+`Context: refactoring`, ≤ 25 files; in the "Gates" line — what the tool has already checked. The reviewer looks for a
+change of behaviour and names that are longer but not clearer.
 
-Виправлення — тому самому агентові через `SendMessage` в межах O9, інакше новому зі списком `file:line — Fix`. Після виправлень — вибіркові `sh tools/gates.sh`, а `verify` —
-наприкінці хвилі.
+Fixes go to the same agent via `SendMessage` within O9, otherwise to a new one with a `file:line — Fix` list. After the
+fixes — selective `sh tools/gates.sh`, and `verify` at the end of the wave.
 
-## 8. Після хвилі
+## 8. After a wave
 
-- Backlog: познач хвилю, запиши числа до й після, уроки, нові «Rule gaps» — так, щоб свіжа сесія продовжила без цієї
-  історії.
-- Перенесено теки — онови старі шляхи в `docs/`, `README.md`, `CLAUDE.md`, доповненнях `local/` (`Grep` за старим
-  шляхом).
-- Коміти окремо: механічне, перенесення, зміст. Так лишаються можливими рев'ю і `git bisect`.
+- Backlog: mark the wave, record numbers before and after, lessons, new "Rule gaps" — so that a fresh session continues
+  without this history.
+- Folders moved — update old paths in `docs/`, `README.md`, `CLAUDE.md`, the `local/` supplements (`Grep` for the old
+  path).
+- Separate commits: mechanical, moves, content. This keeps review and `git bisect` possible.
 
-## 9. Звіт
+## 9. Report
 
-Які хвилі пройдено, числа до й після, результат `verify`, що лишилося, знайдені помилки в коді (їх не виправляли),
-питання. Хвиля не готова, якщо `verify` не пройшов або шар пропущено. Останній рядок — команда наступної хвилі:
-`/@@prefix@@-refactor хвиля N+1`.
+Which waves are done, numbers before and after, the result of `verify`, what is left, bugs found in the code (they were
+not fixed), questions. A wave is not ready if `verify` did not pass or a layer was skipped. The last line is the command
+for the next wave: `/@@prefix@@-refactor wave N+1`.

@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class LogicalSectionCheckTests
 {
-    [Fact(DisplayName = "Вісім інструкцій без жодного порожнього рядка — знахідка на назві методу")]
+    [Fact(DisplayName = "Eight statements without a single blank line — a finding on the method name")]
     public void Check_ReportsSolidBody()
     {
         string members = """
@@ -28,7 +28,7 @@ public sealed class LogicalSectionCheckTests
         Assert.Equal("S26:1", result);
     }
 
-    [Fact(DisplayName = "Сім інструкцій без розривів — ще не порушення")]
+    [Fact(DisplayName = "Seven statements without breaks — not yet a violation")]
     public void Check_AllowsSevenStatements()
     {
         string members = """
@@ -49,7 +49,7 @@ public sealed class LogicalSectionCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Fact(DisplayName = "Вісім інструкцій з одним розривом між ділянками — норма")]
+    [Fact(DisplayName = "Eight statements with one break between sections — normal")]
     public void Check_AllowsEightStatementsWithOneGap()
     {
         string members = """
@@ -72,7 +72,7 @@ public sealed class LogicalSectionCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Fact(DisplayName = "Однорідні вирази-інструкції (реєстрації) — один блок, не порушення")]
+    [Fact(DisplayName = "Uniform expression statements (registrations) — one block, not a violation")]
     public void Check_AllowsHomogeneousExpressionStatements()
     {
         string members = """
@@ -95,7 +95,7 @@ public sealed class LogicalSectionCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Fact(DisplayName = "Порожній рядок після кожної з шести інструкцій — знахідка")]
+    [Fact(DisplayName = "A blank line after each of six statements — a finding")]
     public void Check_ReportsScatteredBody()
     {
         string members = """
@@ -120,7 +120,7 @@ public sealed class LogicalSectionCheckTests
         Assert.Equal("S26:1", result);
     }
 
-    [Fact(DisplayName = "П'ять інструкцій з розривами між усіма — ще не порушення")]
+    [Fact(DisplayName = "Five statements with breaks between all — not yet a violation")]
     public void Check_AllowsFiveScatteredStatements()
     {
         string members = """
@@ -143,7 +143,7 @@ public sealed class LogicalSectionCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Fact(DisplayName = "Чотири інструкції, де один розрив пропущено, — норма")]
+    [Fact(DisplayName = "Four statements with one break missing — normal")]
     public void Check_AllowsMixedGaps()
     {
         string members = """
@@ -163,14 +163,14 @@ public sealed class LogicalSectionCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Fact(DisplayName = "Рядок із коментарем не вважається порожнім")]
+    [Fact(DisplayName = "A line with a comment does not count as blank")]
     public void Check_DoesNotTreatCommentAsGap()
     {
         string members = """
             void Run()
             {
                 int a = 1;
-                // чому саме так
+                // why exactly so
                 int b = 2;
                 int c = 3;
                 int d = 4;

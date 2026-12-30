@@ -1,13 +1,13 @@
 namespace CSharpStyleCheck.Checks.Names;
 
 /// <summary>
-/// Дієслова, з яких може починатися назва методу (C1); розмиті `Process` і `Handle` свідомо відсутні.
-/// Дієслова предмета одного проєкту сюди не додаються: їм місце в `tools/style-verbs.local.txt` (`LocalVocabulary`).
+/// Verbs a method name may start with (C1); the vague `Process` and `Handle` are deliberately absent.
+/// Verbs of one project's domain are not added here: they belong in `tools/style-verbs.local.txt` (`LocalVocabulary`).
 /// </summary>
 internal static class AllowedVerbs
 {
-    // Перші п'ять рядків — базовий набір дієслів, далі — типові для C# і застосунків.
-    // `Calculate` немає навмисно: для обчислення одне слово — `Compute` (C1: одне поняття — одне слово).
+    // The first five lines are the basic verb set, then those typical for C# and applications.
+    // `Calculate` is deliberately absent: for computing there is one word — `Compute` (C1: one concept — one word).
     private const string VerbText = """
         add append apply assert build can check collect compare compute configure contains convert count create decode
         describe detect draw drop encode ensure estimate evaluate expand extract fill filter find fit flatten format from

@@ -3,88 +3,104 @@ name: harness-optimize
 description: Optimize a harness against measured parameters - context size, reading in small pieces, cache use, number and size of subagents, model choice, command output, MCP servers and tools, duplicated or stale rules. Measures first, proposes cuts, applies approved ones, records what was learned. Use when the user says "оптимізуй harness", "забагато токенів", "які MCP використовуються", "налаштуй MCP", "скоротити правила", or asks for a harness audit.
 ---
 
-# Оптимізувати harness
+# Optimize a harness
 
-Мета — та сама якість за менші гроші й час. Правило, яке ловить справжні помилки, коштує дешевше за помилку.
+The goal is the same quality for less money and time. A rule that catches real mistakes costs less than the mistake.
 
-Знання тут **лише накопичуються**: нове вимірювання чи спосіб — рядок у таблиці нижче або в `O*`, з датою й числом. Число застаріло —
-заміни його новим і скажи, що змінилося; саму тему не прибирай.
+Knowledge here **only accumulates**: a new measurement or technique is a line in the table below or in `O*`, with a
+date and a
+number. If a number is outdated, replace it and say what changed; never remove the topic itself.
 
-## Параметри
+## Parameters
 
-Межі — орієнтири з вимірювань, а не закон. Правила для агентів проєктів — `O8`–`O10` в
-`core/base/sync/docs/engineering/orchestration.md`; тут — за чим стежимо.
+The limits are guidelines from measurements, not a law. Rules for project agents are `O8`–`O10` in
+`core/base/sync/docs/engineering/orchestration.md`; here is what we watch.
 
-| Параметр | Орієнтир | Ознака проблеми |
+| Parameter | Guideline | Sign of a problem |
 | --- | --- | --- |
-| **Читання** | файл понад ~150 рядків — частинами: `Grep -n`, далі `Read` з `offset`/`limit`; прочитане не перечитувати | багато завеликих відповідей `Read`, `cat` кількох файлів разом |
-| **Вивід команд** | до 12 000 символів; довше — у файл, у контекст підсумок | Bash — перший у переліку завеликих відповідей |
-| **Контекст агента** | ≤ ~200k, до ~60 викликів | більше — одиницю треба було розбити |
-| **Контекст головного чату** | стиснення на 400k; `/compact` між фазами від ~250k | кожен виклик читає всю історію |
-| **Кеш** | головний чат — 1 година, сабагент — 5 хвилин; спільний початок не міняти посеред роботи | запис у кеш великий порівняно з читанням; агент чекає довгої збірки |
-| **Кількість сабагентів** | агент — від двох незалежних одиниць по 10+ файлів або коли читання забило б контекст; старт — 60–80k | агент на 1–3 файли; або один агент на все й контекст понад 200k |
-| **Розмір одиниці** | 10–20 файлів одного модуля; > 25 — розбити, < ~5 — об'єднати | багато виправлень після звіту |
-| **Модель і зусилля** | за зразком — Sonnet; Opus — з названою причиною | більшість виконавців на Opus |
-| **Пробудження** | підсесія пише, лише коли готово, заблоковано чи потрібне рішення | багато коротких звітів |
-| **Постійний контекст** | `CLAUDE.md` — лише потрібне в кожній розмові; решта — у скілах і правилах за викликом | правила переказано в `CLAUDE.md`, агенті й скілі |
-| **MCP й інструменти** | лише затверджені для проєкту | сервер доступний, а викликів нуль |
-| **Повтор роботи** | повні ворота — раз перед звітом і раз після злиття | ті самі тести ганяє кожен агент |
+| **Reading** | a file over ~150 lines in parts: `Grep -n`, then `Read` with `offset`/`limit`; do not reread | many oversized `Read` responses, `cat` of several files at once |
+| **Command output** | up to 12,000 characters; longer goes to a file, a summary into context | Bash tops the list of oversized responses |
+| **Agent context** | ≤ ~200k, up to ~60 calls | more — the unit should have been split |
+| **Main chat context** | compaction at 400k; `/compact` between phases from ~250k | every call reads the whole history |
+| **Cache** | main chat 1 hour, subagent 5 minutes; do not change the common beginning mid-work | cache writes are large compared to reads; an agent waits for a long build |
+| **Number of subagents** | agents pay off from two independent units of 10+ files each, or when reading would fill the context; a start costs 60–80k | an agent for 1–3 files; or one agent for everything with context over 200k |
+| **Unit size** | 10–20 files of one module; > 25 — split, < ~5 — merge | many fixes after the report |
+| **Model and effort** | work by a sample — Sonnet; Opus with a named reason | most implementers run on Opus |
+| **Wake-ups** | a sub-session writes only when done, blocked or needing a decision | many short reports |
+| **Permanent context** | `CLAUDE.md` has only what every conversation needs; the rest is in skills and rules on demand | rules retold in `CLAUDE.md`, agent and skill |
+| **Language** | what agents read is English: the same rules take 18% fewer tokens than in Ukrainian (Opus, 2026-12-30) | Ukrainian text in rules or skills |
+| **MCP and tools** | only those approved for the project | a server is available but has zero calls |
+| **Repeated work** | full gates once before the report and once after the merge | every agent runs the same tests |
 
-## 1. Виміряй
+## 1. Measure
 
 ```sh
-python tools/session_usage.py [проєкт…] --days 7 > private/usage/<проєкт>.txt
+python tools/session_usage.py [project…] --days 7 > private/usage/<project>.txt
 ```
 
-Дає токени за моделями, найбільший контекст, завеликі відповіді, агентів поза межею, MCP: доступні й справді викликані. Журнали бувають на
-гігабайти, тож запускай у фоні; самих журналів у контекст не читай. Вікно — за датою файлу: стара сесія, у якій працювали цього тижня, рахується вся.
+It gives tokens by model, the largest context, oversized responses, agents over the limit, MCP servers available and
+really called.
+Logs can take gigabytes, so run it in the background; never read the logs themselves into context. The window is by
+file date: an old
+session used this week counts in full.
 
-Розмір того, що читають завжди: `wc -c` для `CLAUDE.md`, агентів, скілів. На живій сесії — `/context`.
+Size of what is always read: `wc -c` for `CLAUDE.md`, agents, skills. In a live session: `/context`.
 
-Користь правил: які номери згадують рев'ю й виправлення. Жодного спрацювання — кандидат на перегляд, а не вирок.
+Usefulness of rules: which numbers reviews and fixes mention. No hits makes a rule a candidate for review, not a
+verdict.
 
-## 2. Знайди
+## 2. Find
 
-Порівняй виміряне з таблицею. Правила й агентів перевіряє `harness-auditor`: суперечності, повтори, застаріле, межі, ціна.
+Compare the measurements with the table. `harness-auditor` checks rules and agents: contradictions, duplicates, stale
+content,
+boundaries, cost.
 
-| Ознака | Що робити |
+| Sign | What to do |
 | --- | --- |
-| те саме в кількох файлах | лишити одне місце, решту — посиланням на номер |
-| правило вже перевіряє машина | скоротити до назви перевірки |
-| правило можна перевіряти машиною | зробити перевірку, текст скоротити |
-| скіл чи агент переказує правила | прибрати переказ |
-| два правила суперечать | питання людині, потім одне |
-| історія змін у тексті правила | у `docs/decisions.md` |
+| the same in several files | keep one place, the rest refers to the number |
+| a machine already checks the rule | shorten to the name of the check |
+| a machine could check the rule | build the check, shorten the text |
+| a skill or agent retells rules | remove the retelling |
+| two rules contradict | ask the user, then keep one |
+| change history in a rule's text | move to `docs/decisions.md` |
 
-## 3. MCP й інструменти
+## 3. MCP and tools
 
-Кожен сервер додає назви інструментів і свої інструкції в контекст, навіть коли повні описи завантажуються за потреби. А ще це доступ
-назовні. Тому перелік для кожного проєкту **затверджує людина**: під час підключення, на кожному перегляді й коли з'являється новий сервер.
+Every server adds tool names and its instructions to the context, even when full descriptions load on demand. It is
+also outside
+access. So **the user approves** the list for each project: when connecting, at every review and when a new server
+appears.
 
-1. Візьми з вимірювання: доступні, використані, жодного виклику.
-2. Запитай людину таблицею: сервер — навіщо цьому проєктові — що може змінити назовні — рекомендація. Сервери самого застосунку
-   (`ccd_*`, `terminal`, `Claude_Browser`) покажи окремо: ними користується оркестрація.
-3. Затверджене запиши в `mcp` реєстру (`projects.local.json`); перелік порожній — жодного.
-4. Налаштуй проєкт, за словом людини:
+1. Take from the measurement: available, used, zero calls.
+2. Ask the user with a table: server — why this project needs it — what it can change outside — recommendation. Show
+   the app's own
+   servers (`ccd_*`, `terminal`, `Claude_Browser`) separately: orchestration uses them.
+3. Write what is approved to `mcp` in the registry (`projects.local.json`); an empty list means none.
+4. Configure the project, on the user's word:
 
-| Що | Де |
+| What | Where |
 | --- | --- |
-| сервер, потрібний проєктові | `.mcp.json` проєкту й `enabledMcpjsonServers` у `.claude/settings.json` |
-| вимкнути сервер із `.mcp.json` | `disabledMcpjsonServers` |
-| прибрати сервер користувача, плагіна чи конектор | `permissions.deny`: `"mcp__<сервер>"` — інструменти зникають і з контексту |
-| лишити сервер, заборонити дію | `permissions.deny`: `"mcp__<сервер>__<інструмент>"` |
-| дати сервер лише одному агентові | `mcpServers` у frontmatter агента |
-| агентам не потрібні MCP | явний `tools` без `mcp__*` |
+| a server the project needs | the project's `.mcp.json` and `enabledMcpjsonServers` in `.claude/settings.json` |
+| turn off a server from `.mcp.json` | `disabledMcpjsonServers` |
+| remove a user, plugin or connector server | `permissions.deny`: `"mcp__<server>"` — its tools leave the context too |
+| keep a server, forbid an action | `permissions.deny`: `"mcp__<server>__<tool>"` |
+| give a server to one agent only | `mcpServers` in the agent's frontmatter |
+| agents need no MCP | explicit `tools` without `mcp__*` |
 
-Ключа «лише ці сервери» для проєкту Claude Code не має, тож новий сервер користувача видно всюди, доки його не заборонено: `session_usage.py`
-покаже його як незатверджений. Токени й ключі — лише у змінних середовища, не в `.mcp.json`. Джерело:
-[MCP](https://code.claude.com/docs/en/mcp.md), [permissions](https://code.claude.com/docs/en/permissions.md); перевірено 2026-12-30.
+Claude Code has no "only these servers" key for a project, so a new user server is visible everywhere until denied:
+`session_usage.py` shows it as not approved. Tokens and keys live only in environment variables, not in `.mcp.json`.
+Source:
+[MCP](https://code.claude.com/docs/en/mcp.md), [permissions](https://code.claude.com/docs/en/permissions.md); checked
+2026-12-30.
 
-## 4. Застосуй
+## 4. Apply
 
-1. Пропозиції таблицею: що, скільки економить (виміряно чи оцінка), чим ризикує. Видалити чи послабити правило — за словом людини;
-   прибрати точний повтор можна без питання.
-2. По одному виду змін за раз, інакше не видно, що погіршило роботу.
-3. Номера скасованого правила вдруге не використовуй.
-4. Перевір воротами, а скіл чи агента — тією самою задачею до й після.
-5. Рішення й числа — у `docs/decisions.md`, без назв проєктів. За один-два тижні виміряй знову й порівняй; не допомогло — поверни.
+1. Proposals as a table: what, how much it saves (measured or estimated), what it risks. Deleting or weakening a rule
+   needs the user's
+   word; an exact duplicate can be removed without asking.
+2. One kind of change at a time, otherwise you cannot see what made the work worse.
+3. Never reuse the number of a cancelled rule.
+4. Check with the gates, and a skill or agent with the same task before and after.
+5. Decisions and numbers go to `docs/decisions.md`, without project names. Measure again in one or two weeks and
+   compare; if it did not
+   help, revert.

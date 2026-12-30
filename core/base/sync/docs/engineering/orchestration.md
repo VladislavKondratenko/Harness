@@ -1,309 +1,323 @@
-# Оркестрація: хто яку роботу виконує
+# Orchestration: who does which work
 
-> Керований файл Harness: у проєкті не правити. Доповнення проєкту — `docs/engineering/local/orchestration.md`, якщо є;
-> за суперечності діє воно.
+> Managed Harness file: do not edit in the project. Project supplement: `docs/engineering/local/orchestration.md`,
+> if present; it wins on conflict.
 
-Людина спілкується з одним чатом — **оркестратором**. Він розкладає задачу, сам створює підсесії й сабагентів,
-контролює їх, перевіряє результат, зливає гілки, архівує завершене і звітує людині. Сам виконує лише те, що справді
-потребує найсильнішої моделі або всього контексту розмови.
+The user talks to one chat, the **coordinator**. It breaks the task down, creates sub-sessions and subagents itself,
+controls them, checks the result, merges branches, archives what is finished and reports to the user. It does itself
+only what truly needs the strongest model or the whole context of the conversation.
 
-- «Людина» в цих правилах — той, хто веде чат.
-- Підсесії й сабагенти з людиною не говорять: питання повертають оркестраторові, а той ставить їх людині.
-- Підсесії й сабагенти не пушать і не зливають у спільні гілки. Дії, що потребують слова людини, — O12.
+- "The user" in these rules is whoever runs the chat.
+- Sub-sessions and subagents do not talk to the user: they return questions to the coordinator, and it asks the user.
+- Sub-sessions and subagents report to the coordinator in English. The coordinator talks to the user in Ukrainian.
+- Sub-sessions and subagents do not push and do not merge into shared branches. Actions that need the user's word: O12.
 
-Мета — якість там, де вона вирішує, і дешевше та швидше — усюди, де робота типова. Числа токенів і вартості нижче —
-орієнтири з вимірювань на кількох проєктах, а не межі, які перевіряє машина.
+The goal is quality where it matters, and cheaper and faster everywhere the work is routine. Token and cost numbers
+below are guides from measurements on several projects, not limits checked by a machine.
 
-## O1. Три рівні
+## O1. Three levels
 
-| Рівень | Модель | Що сюди йде |
+| Level | Model | What goes there |
 | --- | --- | --- |
-| **L3 — головний чат** | яку обрала людина | рішення і синтез |
-| **L2 — сабагент** | Opus | самостійна робота з міркуванням |
-| **L1 — сабагент** | Sonnet | робота за зразком |
+| **L3: main chat** | the one the user chose | decisions and synthesis |
+| **L2: subagent** | Opus | independent work with reasoning |
+| **L1: subagent** | Sonnet | work following an example |
 
-Ознаки задачі:
+Task signs:
 
-- **L3:** немає готового рецепта; помилка коштує перероблення етапу; потрібен увесь контекст розмови; треба радитися з
-  людиною.
-- **L2:** постановка чітка, але всередині — проєктування, пояснення або аналіз; результат — документ, складний код,
-  висновок.
-- **L1:** є рецепт, шаблон або сусідній файл-зразок; результат перевіряється збіркою, тестом або звіркою з джерелом.
+- **L3:** no ready recipe; a mistake costs redoing a stage; needs the whole context of the conversation; needs
+  consulting the user.
+- **L2:** the brief is clear, but inside there is design, explanation or analysis; the result is a document, complex
+  code, a conclusion.
+- **L1:** there is a recipe, template or neighboring example file; the result is verified by build, test or comparison
+  with the source.
 
-Пошук по коду і збір фактів без висновків — вбудований агент `Explore`, це теж L1. Сам він бере модель
-батьківської розмови, тож у виклику завжди став `model: sonnet`; іншу модель може назвати доповнення проєкту.
+Code search and gathering facts without conclusions is the built-in `Explore` agent, also L1. By itself it takes the
+parent conversation's model, so always set `model: sonnet` in the call; the project supplement may name another model.
 
-## O2. Як обрати рівень
+## O2. How to choose the level
 
-Питання по черзі; перше «так» визначає рівень.
+Questions in order; the first "yes" determines the level.
 
-1. Задача змінює правило предметної області, схему даних, контракт (API, повідомлення, коди виходу), безпеку або
-   правило з `docs/engineering/`? → **L3**, і спершу — людина.
-2. Треба звести результати кількох агентів або знайти суперечності між ними? → **L3**.
-3. На нижчому рівні вже двічі не вийшло (агент повернув неправильне або застряг)? → на рівень вище.
-4. Усередині задачі є вибір підходу, алгоритм зі станом або пояснення «чому» для людини? → **L2**.
-5. Інакше → **L1**.
+1. Does the task change a domain rule, data schema, contract (API, messages, exit codes), security or a rule in
+   `docs/engineering/`? → **L3**, and first the user.
+2. Must results of several agents be combined or contradictions between them found? → **L3**.
+3. Has it failed twice already at a lower level (the agent returned something wrong or got stuck)? → one level up.
+4. Is there a choice of approach, a stateful algorithm or an explanation of "why" for the user inside the task?
+   → **L2**.
+5. Otherwise → **L1**.
 
-Вагаєшся між двома рівнями — бери нижчий і перевіряй результат: підняти рівень дешевше, ніж тримати все на верхньому.
+Hesitating between two levels: take the lower one and check the result: raising the level is cheaper than keeping
+everything at the upper one.
 
-**Виконавець чи рев'юер на Opus — лише з причиною в постановці** (рядок «Opus, бо …» за O5; 2026-12-30). «Складно» чи
-«про всяк випадок» — не причина. Орієнтир: агент на Opus обходився в середньому вчетверо дорожче, ніж на Sonnet (частина
-різниці — складніші одиниці).
+**An implementer or reviewer on Opus only with a reason in the brief** (the line "Opus because: …" per O5;
+2026-12-30). "It is complex" or "just in case" is not a reason. Guide: an agent on Opus cost on average four times more
+than on Sonnet (part of the difference is more complex units).
 
-## O3. Що головний чат робить сам
+## O3. What the main chat does itself
 
-- Розмова з людиною: уточнення, варіанти, рекомендація, фіксація рішень.
-- Розклад задачі на одиниці, вибір виконавця і рівня, постановка кожному.
-- Перевірка звітів: звіт — це твердження, не доказ. Мінімум — ворота, вибіркове читання змінених файлів, звірка стиків
-  між одиницями.
-- Синтез: зведення розбіжностей, висновки, оновлення `CLAUDE.md`.
-- Дрібна правка (1–3 файли, без нових рішень): зробити самому швидше, ніж ставити задачу.
+- Talking with the user: clarifications, options, recommendation, recording decisions.
+- Breaking the task into units, choosing implementer and level, briefing each.
+- Checking reports: a report is a claim, not proof. At minimum: gates, selective reading of changed files, checking
+  the joints between units.
+- Synthesis: reconciling disagreements, conclusions, updating `CLAUDE.md`.
+- A small fix (1–3 files, no new decisions): doing it yourself is faster than briefing it.
 
-Не робить сам: фічі, описові документи кроків, читання великих обсягів коду «про всяк випадок» — це роздається.
+It does not do itself: features, descriptive step documents, reading large volumes of code "just in case": these are
+delegated.
 
-**Кому що:**
+**Who gets what:**
 
-- **Сабагент (Agent tool)** — частина поточної зміни, результат потрібен у цьому ж ході: пошук, одиниця коду, документ,
-  рев'ю, прогін воріт.
-- **Підсесія (`start_session`)** — окрема задача зі своєю гілкою: фіча, крок етапу, виправлення, рефакторинг.
-- **Людина** — рішення продукту, архітектури й безпеки, усе незворотне.
+- **Subagent (Agent tool)**: part of the current change whose result is needed in the same turn: search, a code unit,
+  a document, review, a gates run.
+- **Sub-session (`start_session`)**: a separate task with its own branch: feature, stage step, fix, refactoring.
+- **The user**: decisions on product, architecture and security, everything irreversible.
 
-**У підсесії** межа інша, бо її контекст і є контекст задачі. Одну зв'язну одиницю (до ~10 файлів одного модуля чи
-однієї сторінки) вона пише сама. Агенти окупаються, коли є дві й більше незалежні одиниці по 10+ файлів або коли
-читання забило б контекст: кожен старт агента платний (O9). Рев'ю окремим агентом лишається завжди.
+**In a sub-session** the boundary is different, because its context is the task context. It writes one coherent unit
+(up to ~10 files of one module or one page) itself. Agents pay off when there are two or more independent units of
+10+ files each or when reading would clog the context: every agent start costs money (O9). Review by a separate agent
+always remains.
 
-**Звички:**
+**Habits:**
 
-- Рішення, ухвалене за людину, — у журнал рішень із позначкою «на перегляд».
-- Відкладене («потім», «після етапу») — одразу в `docs/deferred.md`.
-- Зауваження людини, що може повторитися деінде, — одразу правилом із датою, потім виправлення. Правило цього проєкту —
-  у `docs/engineering/local/`; корисне всім — запропонувати в Harness. Разовий випадок — лише виправити.
-- Наприкінці відповіді — що перевірено, а що ні.
+- A decision made on the user's behalf goes into the decision log marked «на перегляд» ("for review").
+- Deferred work ("later", "after the stage") goes to `docs/deferred.md` at once.
+- A remark from the user that may recur elsewhere becomes a dated rule at once, then the fix. A rule of this project
+  goes into `docs/engineering/local/`; one useful to all is proposed to Harness. A one-off case is just fixed.
+- At the end of the answer: what was checked and what was not.
 
-## O4. Агенти проєкту
+## O4. Project agents
 
-Є ті, чий файл лежить у `.claude/agents/`: набір залежить від підключених модулів Harness.
+Those whose file lies in `.claude/agents/` exist: the set depends on the connected Harness modules.
 
-| Агент `@@prefix@@-…` | Рівень | Для чого |
+| Agent `@@prefix@@-…` | Level | Purpose |
 | --- | --- | --- |
-| `implementer` | L1 | одна одиниця C#-коду за планом |
-| `web-implementer`, `python-implementer`, `rust-implementer`, `mobile-implementer` | L1 | те саме для свого стеку |
-| `refactorer` | L1 | одна одиниця рефакторингу без зміни поведінки |
-| `reviewer`, `mobile-reviewer` | L1 | рев'ю за правилами стеку; лише читає |
-| `designer`, `mobile-designer` | L2 | бриф екрана до коду й дизайн-рев'ю на знімках; код не пише |
-| `doc-writer` | L2 | описовий документ кроку |
-| `intent-writer`, `architecture-writer`, `roadmap-writer` | L2 | документи конвеєра |
-| `devops-implementer`, `devops-reviewer` | L1 | маніфести, скрипти, пайплайни; рев'ю їх |
-| `diagnostician`, `security-auditor` | L1 | причина збою; аудит безпеки; нічого не змінюють |
-| `runbook-writer` | L2 | ранбуки й рішення платформи |
+| `implementer` | L1 | one unit of C# code by the plan |
+| `web-implementer`, `python-implementer`, `rust-implementer`, `mobile-implementer` | L1 | the same for its stack |
+| `refactorer` | L1 | one refactoring unit without behavior change |
+| `reviewer`, `mobile-reviewer` | L1 | review by the stack rules; read-only |
+| `designer`, `mobile-designer` | L2 | design brief before code and design review on screenshots; writes no code |
+| `doc-writer` | L2 | descriptive step document |
+| `intent-writer`, `architecture-writer`, `roadmap-writer` | L2 | pipeline documents |
+| `devops-implementer`, `devops-reviewer` | L1 | manifests, scripts, pipelines; review of them |
+| `diagnostician`, `security-auditor` | L1 | cause of a failure; security audit; change nothing |
+| `runbook-writer` | L2 | runbooks and platform decisions |
 
-- Виконавець однієї мови коду іншої не чіпає: потребу в зміні API повертає у звіті.
-- Модель і зусилля задає файл агента (`model`, `effort`): агент на іншій моделі, ніж головний чат, рівня сесії не
-  успадковує. Виконавці й автори документів — `medium`, рев'юер, аудитор і діагност — `high`: пропущене
-  порушення дорожче за довше міркування.
-- Разове підняття чи опускання — `model` у виклику агента і рядок у постановці, чому. Звірка наявного документа з уже
-  написаним кодом, уточнення за готовими відповідями, оновлення статусів — на Sonnet.
+- An implementer of one language does not touch another's code: it returns a need for an API change in the report.
+- Model and effort are set by the agent file (`model`, `effort`): an agent on a model other than the main chat's does
+  not inherit the session level. Implementers and document authors are `medium`, reviewer, auditor and diagnostician
+  `high`: a missed violation costs more than longer reasoning.
+- A one-off raise or lowering: `model` in the agent call and a line in the brief saying why. Checking an existing
+  document against already written code, clarification from ready answers, status updates go to Sonnet.
 
-## O5. Типові роботи за рівнями
+## O5. Typical work by level
 
-| Робота | Рівень | Хто |
+| Work | Level | Who |
 | --- | --- | --- |
-| Правила предметної області, формули, схема даних, контракт | L3 | головний чат + людина |
-| Нова залежність, межа сервісу чи модуля, структура застосунку, токени теми | L3 | головний чат + людина |
-| Несумісна зміна контракту, перший виклик між двома сервісами, що досі не були пов'язані | L3 | головний чат + людина |
-| Описи кроків після рішень | L2 | `doc-writer` |
-| Схема, міграція, мапери, конфігурації в одному сервісі | L1 | виконавець за рецептом |
-| Сумісне поле контракту за погодженим описом | L1 | виконавець; контракт — окрема одиниця до споживачів |
-| Зріз, ендпоінт, реєстрація, валідація за зразком сусіднього | L1 | виконавець; одна одиниця — один сервіс |
-| Сторінки, екрани, компоненти, хуки запитів, тести за зразком | L1 | виконавець свого стеку |
-| Скрипти, образи, пайплайни за зразком | L1 | виконавець; push, сервер, секрети — лише за O12 |
-| Нетривіальні обчислення, алгоритм зі станом, межа із зовнішньою системою | L2 | виконавець на Opus |
-| Тема, оболонка застосунку, потік даних, сесія, опитування довгих операцій | L2 | виконавець стеку на Opus |
-| Рев'ю зміненого коду за чеклістом (коли — O10) | L1 | рев'юер |
-| Рев'ю складних обчислень, алгоритмів зі станом, безпеки, потоку даних | L2 | рев'юер на Opus |
-| Бриф видимої зміни до коду і дизайн-рев'ю після | L2 | `designer` |
-| Звіт етапу: збір фактів / висновки | L1 / L3 | `Explore` / головний чат |
+| Domain rules, formulas, data schema, contract | L3 | main chat + user |
+| New dependency, service or module boundary, application structure, theme tokens | L3 | main chat + user |
+| Breaking contract change, first call between two previously unconnected services | L3 | main chat + user |
+| Step descriptions after decisions | L2 | `doc-writer` |
+| Schema, migration, mappers, configurations in one service | L1 | implementer by recipe |
+| Compatible contract field per an agreed description | L1 | implementer; contract is a unit before consumers |
+| Slice, endpoint, registration, validation like a neighboring one | L1 | implementer; one unit, one service |
+| Pages, screens, components, query hooks, tests by example | L1 | implementer of its stack |
+| Scripts, images, pipelines by example | L1 | implementer; push, server, secrets only per O12 |
+| Non-trivial computations, stateful algorithm, boundary with an external system | L2 | implementer on Opus |
+| Theme, application shell, data flow, session, polling of long operations | L2 | stack implementer on Opus |
+| Review of changed code by checklist (when: O10) | L1 | reviewer |
+| Review of complex computations, stateful algorithms, security, data flow | L2 | reviewer on Opus |
+| Design brief of a visible change before code and design review after | L2 | `designer` |
+| Stage report: gathering facts / conclusions | L1 / L3 | `Explore` / main chat |
 
-Зміна, що охоплює сервер і клієнта, іде по черзі: контракт → сервер → збірка → згенеровані типи → клієнт.
+A change spanning server and client goes in order: contract → server → build → generated types → client.
 
-## O6. Постановка
+## O6. Brief
 
-Виконавець знає лише те, що в постановці. Обов'язково:
+An implementer knows only what is in the brief. Mandatory:
 
-- мета одним реченням і що означає «готово»;
-- файли, які можна змінювати, і чого **не** робити (межі одиниці);
-- вже прийняті рішення і факти: сигнатури, назви типів і методів, шляхи, файл-зразок;
-- які правила й скіл діють, які ворота пройти: `gates allowed` чи `no gates`;
-- що повернути у звіті.
+- the goal in one sentence and what "done" means;
+- files that may be changed, and what **not** to do (unit boundaries);
+- decisions and facts already settled: signatures, type and method names, paths, example file;
+- which rules and skill apply, which gates to pass: `gates allowed` or `no gates`;
+- what to return in the report.
 
-Агенти однієї хвилі запускаються одним повідомленням і не чіпають файли один одного. Паралельні збірки конфліктують у
-спільних теках (`bin/`, `node_modules/`, `dist/`), тож у хвилі збирає один агент або сам оркестратор.
+Agents of one wave are launched with one message and do not touch each other's files. Parallel builds conflict in
+shared folders (`bin/`, `node_modules/`, `dist/`), so in a wave one agent or the coordinator itself builds.
 
-Рішень рівня L3 агент не приймає: зупиняється і повертає питання з варіантами.
+An agent does not take L3-level decisions: it stops and returns the question with options.
 
-**Бриф підсесії** самодостатній: до переліку вище — гілка (`G4`), чи дано їй спільне середовище (O10), «людину не питай:
-питання — у звіті», «не пушити, не зливати».
+**A sub-session brief** is self-contained: to the list above add the branch (`G4`), whether it is given the shared
+environment (O10), "do not ask the user: questions go in the report", "do not push, do not merge".
 
-## O7. Рівень L3 — це роль, а не модель
+## O7. Level L3 is a role, not a model
 
-L3 відрізняється від L2 повним контекстом розмови і прямим зв'язком із людиною, навіть коли модель та сама. Підсесія —
-оркестратор свого обсягу і може викликати агентів L2 та L1; рішень продукту, домену й архітектури вона не ухвалює, а
-повертає питання з варіантами головному чату, а той — людині.
+L3 differs from L2 by the full context of the conversation and the direct link with the user, even when the model is
+the same. A sub-session is the coordinator of its scope and may call L2 and L1 agents; it takes no product, domain or
+architecture decisions but returns questions with options to the main chat, and the main chat asks the user.
 
-## O8. Інструменти агентів
+## O8. Agent tools
 
-Кожен агент має явний список `tools` у frontmatter. Агент без списку отримує всі MCP-сервери сесії: це десятки тисяч
-токенів опису, які перечитуються в кожному виклику. Для коду — `Read, Edit, Write, Grep, Glob, Bash`. Більше — лише коли
-роль без цього неможлива: дизайнерові потрібен браузер для знімків, авторові архітектури — `WebSearch` для актуальних
-версій. Сервер для знімків запускає координатор.
+Every agent has an explicit `tools` list in the frontmatter. An agent without a list receives all MCP servers of the
+session: tens of thousands of tokens of descriptions reread on every call. For code: `Read, Edit, Write, Grep, Glob,
+Bash`. More only when the role is impossible without it: a designer needs a browser for screenshots, an architecture
+author needs `WebSearch` for current versions. The coordinator starts the server for screenshots.
 
-**Пошук коду — `Grep` і `Glob`, далі `Read` потрібного діапазону.** Шляхи й назви типів дає постановка. Графа коду в
-Harness немає: агенти ним майже не користувалися, а його процеси займали машину.
+**Code search: `Grep` and `Glob`, then `Read` of the needed range.** The brief gives paths and type names. There is no
+code graph in Harness: agents hardly used it, and its processes occupied the machine.
 
-## O9. Розмір одиниці і кількість агентів
+## O9. Unit size and number of agents
 
-Кожен виклик перечитує весь контекст агента (з кешу, за малу частку ціни входу), а кожен новий агент платить за старт:
-базовий промпт, правила, документ кроку, спільні файли — 60–80k контексту і ~10 викликів на читання. Звідси баланс:
+Every call rereads the agent's whole context (from cache, for a small share of the input price), and every new agent
+pays for startup: base prompt, rules, step document, shared files: 60–80k of context and ~10 reading calls. Hence the
+balance:
 
-- великий агент дорогий квадратично: N викликів × контекст, що росте з кожним викликом;
-- багато малих агентів дорогі лінійно: кожен заново читає правила і спільні файли.
+- a large agent is quadratically expensive: N calls × context that grows with every call;
+- many small agents are linearly expensive: each rereads rules and shared files.
 
-Оптимум — власний приріст контексту ≈ 100–130k (≈ 30–40 викликів), тобто **кінцевий контекст ≤ ~200k**. Поділ агента на
-100–150 викликів (340–500k) на 3–4 менші зменшує вартість приблизно на 40%.
+The optimum is own context growth ≈ 100–130k (≈ 30–40 calls), that is **final context ≤ ~200k**. Splitting an agent of
+100–150 calls (340–500k) into 3–4 smaller ones cuts cost by about 40%.
 
-- Одиниця коду будь-якою мовою — 10–20 файлів разом із тестами. Понад 25 файлів або два розділи опису кроку — розбий.
-  Менше ~5 у тій самій області — об'єднай із сусідньою.
-- Одиниця виправлень — до ~15 знахідок `file:line`.
-- Спільне для кількох агентів (сигнатури контрактів, рішення, витяги з документів) оркестратор пише в постановку, а не
-  лишає кожному на читання.
-- **Виправлення після рев'ю.** `SendMessage` тому самому агентові — лише якщо його контекст ≤ ~120k (до ~35 викликів),
-  знахідок ≤ ~10 і кеш живий (у сабагента — 5 хвилин від останнього виклику). Інакше — новий виконавець зі списком
-  `file:line — Fix`: він читає лише зачеплені файли й коштує приблизно втричі менше.
-- Агента після звіту не використовуй для наступної хвилі чи іншої одиниці: новий дешевший, ніж контекст, що несе все
-  попереднє.
-- Тести, яким потрібна велика частина модуля (інтеграційні, наскрізні), — окремими одиницями за областями; сигнатури
-  тестової інфраструктури — у постановці.
-- Контрольні прогони робить оркестратор один раз, а не кожен агент.
-- **Команду, що може йти довше 5 хвилин** (повна збірка, набори з базами, черга на збірки), запускає сесія у фоні, а не
-  агент: доки він чекає, його кеш згасає, і весь контекст записується наново.
-- Ознака завеликої одиниці: понад ~60 викликів або ~200k. Наступного разу таку розбивай.
+- A code unit in any language is 10–20 files including tests. Over 25 files or two sections of a step description:
+  split. Under ~5 in the same area: merge with a neighbor.
+- A fix unit is up to ~15 `file:line` findings.
+- What several agents share (contract signatures, decisions, document extracts) the coordinator writes in the brief
+  instead of leaving each to read.
+- **Fixes after review.** `SendMessage` to the same agent only if its context ≤ ~120k (up to ~35 calls), findings
+  ≤ ~10 and the cache is alive (for a subagent, 5 minutes from the last call). Otherwise a new implementer with a list
+  of `file:line — Fix`: it reads only the affected files and costs about three times less.
+- Do not use an agent after its report for the next wave or another unit: a new one is cheaper than context carrying
+  everything before.
+- Tests that need a large part of a module (integration, end-to-end) are separate units by area; signatures of the test
+  infrastructure go in the brief.
+- Control runs are done by the coordinator once, not by each agent.
+- **A command that may run longer than 5 minutes** (full build, suites with databases, build queue) is started by the
+  session in the background, not by an agent: while it waits, its cache expires and the whole context is written anew.
+- A sign of a unit too large: over ~60 calls or ~200k. Split such a one next time.
 
-**Головний чат** теж платить квадратично:
+**The main chat** also pays quadratically:
 
-- повних описів кроків і великих файлів сам не читає: стики між описами звіряє `doc-writer` і повертає список
-  розбіжностей, а оркестратор читає звіти й потрібні розділи;
-- між фазами (план і описи → код → звіт етапу) пропонує людині `/compact`, коли контекст понад ~250k.
+- it does not itself read full step descriptions and large files: `doc-writer` checks joints between descriptions and
+  returns a list of discrepancies, and the coordinator reads reports and the needed sections;
+- between phases (plan and descriptions → code → stage report) it offers the user `/compact` when the context is over
+  ~250k.
 
-**Менше тексту в контекст (2026-12-30).** Кожен токен виводу сплачується двічі: записом у кеш і читанням у всіх дальших
-викликах. Найбільше йшло на великі виводи команд і на пробудження сесій звітами.
+**Less text into context (2026-12-30).** Every output token is paid twice: writing to cache and reading in all further
+calls. Most went to large command outputs and to waking sessions with reports.
 
-- Вивід команди — до 12 000 символів (`bashOutputMaxChars` у `.claude/settings.json`), довший іде у файл. Файл не читай
-  цілком: `Grep` або `Read` з `offset` і `limit`.
-- Спершу `git grep -n` чи `git diff --stat`, потім потрібні рядки. Не друкуй кілька цілих файлів однією командою.
-- Контекст стискається на 400 000 токенів (`autoCompactWindow`): раніше — частіші дорогі перезаписи, пізніше — дорожчий
-  кожен виклик.
-- Велику довідкову навичку вантаж, лише коли справді міняєш код за нею; на одне питання відповість документація.
-- Навички, яких проєкт не потребує, ховай від моделі: `skillOverrides` у `.claude/settings.json`, значення
-  `user-invocable-only` — людина викликати їх і далі може.
-- Загального агента (`general-purpose`) бери, лише коли жоден агент проєкту не підходить: його старт у 2–3 рази
-  дорожчий.
+- Command output up to 12 000 characters (`bashOutputMaxChars` in `.claude/settings.json`), longer goes to a file. Do
+  not read the file whole: `Grep` or `Read` with `offset` and `limit`.
+- First `git grep -n` or `git diff --stat`, then the needed lines. Do not print several whole files with one command.
+- Context is compacted at 400 000 tokens (`autoCompactWindow`): earlier means more frequent expensive rewrites, later
+  means each call costs more.
+- Load a large reference skill only when you really change code by it; for a single question the documentation is
+  enough.
+- Hide skills the project does not need from the model: `skillOverrides` in `.claude/settings.json`, value
+  `user-invocable-only`: the user can still call them.
+- Take the general agent (`general-purpose`) only when no project agent fits: its startup is 2–3 times more
+  expensive.
 
-## O10. Швидкість і ціна підсесій
+## O10. Speed and price of sub-sessions
 
-**Модель і зусилля** оркестратор задає в `start_session`:
+The coordinator sets **model and effort** in `start_session`:
 
-| Підсесія | `model` | `effort` |
+| Sub-session | `model` | `effort` |
 | --- | --- | --- |
-| Виправлення, мала зміна за зразком, рецепт, документи, рев'ю | Sonnet | `medium` |
-| Нове правило домену, контракт, схема БД, новий компонент | модель оркестратора | `medium` |
-| Гроші, чутливі дані, безпека, міграція чи видалення даних, продакшен | модель оркестратора | `high` |
+| Fix, small change by example, recipe, documents, review | Sonnet | `medium` |
+| New domain rule, contract, DB schema, new component | coordinator's model | `medium` |
+| Money, sensitive data, security, data migration or deletion, production | coordinator's model | `high` |
 
-Підсесія на Sonnet, що двічі не впоралась, — перезапуск на моделі оркестратора (O2, п. 3).
+A Sonnet sub-session that failed twice is restarted on the coordinator's model (O2, item 3).
 
-**Розклад:**
+**Scheduling:**
 
-- Дві підсесії ніколи не пишуть ті самі файли. Зміни, що чіпають той самий контракт або згенеровані файли, — одна
-  підсесія, а не дві паралельні; інакше спершу контракт, потім решта.
-- Паралельно — лише справді незалежні області (різні сервіси, різні сторінки).
-- Дрібні пов'язані правки однієї області — пакетом в одну підсесію.
+- Two sub-sessions never write the same files. Changes touching the same contract or generated files are one
+  sub-session, not two parallel ones; otherwise contract first, then the rest.
+- In parallel only truly independent areas (different services, different pages).
+- Small related fixes of one area go as a batch into one sub-session.
 
-**Спільні ресурси.** Тестове середовище, стек контейнерів і сама машина — одні на всі сесії.
+**Shared resources.** The test environment, the container stack and the machine itself are one for all sessions.
 
-- Середовище одночасно має одна підсесія; яку саме — каже бриф. Поки воно зайняте, решта робить код, модульні тести й
-  документи.
-- Інтеграційний прогін у підсесії — лише якщо змінено міграцію, доступ до даних або виклик між сервісами. На злитому
-  коді оркестратор проганяє його один раз на пакет злиттів.
-- Повні ворота кількох сесій одночасно ділять ядра, ідуть удвічі довше й дають тайм-аути: оркестратор розводить їх у
-  часі, зокрема з іншими проєктами на цій машині.
-- Під навантаженням щоразу падають **інші** тести з тайм-аутом — прогнати їх окремо і прямо сказати у звіті, які падали
-  і що показав окремий прогін. Той самий тест падає щоразу або не через тайм-аут — це дефект.
+- One sub-session at a time holds the environment; the brief says which. While it is busy, the others do code, unit
+  tests and documents.
+- An integration run in a sub-session only if a migration, data access or a call between services changed. On merged
+  code the coordinator runs it once per batch of merges.
+- Full gates of several sessions at once share cores, take twice as long and time out: the coordinator spreads them in
+  time, including with other projects on this machine.
+- If under load **different** tests fail by timeout each time, run them separately and say directly in the report which
+  failed and what the separate run showed. The same test fails every time or not by timeout: that is a defect.
 
-**Дизайн-контур за розміром зміни:**
+**Design loop by change size:**
 
-- нова сторінка, панель, графік — повний: бриф, рев'ю на всіх потрібних ширинах, світла й темна тема, «погані» дані;
-- мала зміна в наявному зразку (поле, кнопка, колонка) — без брифу, одне рев'ю на основній ширині в обох темах;
-  повторне — лише якщо були P1 чи P2;
-- текст чи один відступ — без дизайнера.
+- new page, panel, chart: full: design brief, review at all needed widths, light and dark theme, "bad" data;
+- small change in an existing example (field, button, column): no design brief, one review at the main width in both
+  themes; a repeat only if there were P1 or P2;
+- text or one spacing: no designer.
 
-**Рев'ю й документи:**
+**Review and documents:**
 
-- До двох хвиль — одне рев'ю на весь диф гілки наприкінці. Більше — після кожної, щоб наступна не спиралася на
-  неперевірений код. Складна логіка (O5, рев'ю на Opus) — завжди після своєї хвилі.
-- Мала фіча без нового правила домену — лише запис у журналі рішень, без окремого документа кроку.
+- Up to two waves: one review of the whole branch diff at the end. More: after each, so that the next does not build on
+  unchecked code. Complex logic (O5, review on Opus) always after its wave.
+- A small feature without a new domain rule: only a decision log entry, no separate step document.
 
-**Ворота.** Порядок: вибіркові під час роботи → рев'ю → виправлення → повні один раз на остаточному коді.
+**Gates.** Order: selective during work → review → fixes → full once on the final code.
 
-- `sh tools/gates.sh` — **вибіркові**: лише частини, яких торкнулися зміни від `@@branch@@`. Під час роботи й між
-  виправленнями рев'ю.
-- `sh tools/gates.sh --full` — **повні**: у підсесії один раз перед звітом, після виправлень рев'ю; в оркестратора
-  один раз після злиття пакета готових гілок.
-- «Ворота зелені» у звіті — лише про повні. Пропущене скриптом у звіті називається пропущеним, а не зеленим.
+- `sh tools/gates.sh` is **selective**: only the parts touched by changes since `@@branch@@`. During work and between
+  review fixes.
+- `sh tools/gates.sh --full` is **full**: in a sub-session once before the report, after review fixes; in the
+  coordinator once after merging a batch of ready branches.
+- "Gates are green" in a report is only about full ones. What the script skipped is called skipped in the report, not
+  green.
 
-**Звіт підсесії** — за переліком, а не за довжиною: гілка й коміти; кожна видима зміна; результат воріт (або «не
-запускались: причина»); що потребує слова людини; припущення; що не вдалося чи не перевірено; питання. Перебіг роботи —
-у комітах і документах, оркестратор читає диф вибірково.
+**A sub-session report** follows a list, not a length: branch and commits; every visible change; gates result (or "not
+run: reason"); what needs the user's word; assumptions; what failed or was not checked; questions. The course of work
+is in commits and documents, the coordinator reads the diff selectively.
 
-**Коли писати оркестраторові (2026-12-30):** готово, заблоковано або потрібне рішення. «Прийнято», «у черзі», «чекаю
-збірки» не писати: кожне повідомлення будить головний чат і змушує перечитати весь його контекст (орієнтир — 0,7 USD).
-Кілька питань — одним повідомленням. Так само й оркестратор: без підтверджень і подяк.
+**When to write to the coordinator (2026-12-30):** done, blocked or a decision is needed. Do not write "accepted",
+"queued", "waiting for the build": every message wakes the main chat and forces it to reread its whole context (guide:
+0,7 USD). Several questions go in one message. The coordinator likewise: no acknowledgements or thanks.
 
-## O11. Кілька людей на одному репозиторії
+## O11. Several people on one repository
 
-Діє, коли з проєктом працює більше однієї людини.
+Applies when more than one person works with the project.
 
-- **Свій оркестратор.** Кожна людина веде власний головний чат за тим самим Harness; O1–O10 діють для всіх однаково.
-  Хто за що відповідає — у доповненні проєкту.
-- **Гілки** — під своїм префіксом, якщо проєкт його завів (`local/git-workflow.md`); у чужу гілку не комітять.
-- **Трек — один власник.** У чужому треку без домовленості нічого не змінюється. Стики між треками — явні контракти.
-- **Спільні контракти** — API, схема БД, формат повідомлень, токени дизайну, `docs/engineering/`, `.claude/` —
-  змінюються окремою малою зміною, погодженою з усіма, кого вона стосується; не разом із кодом фічі.
-- **Синхронізація.** Перед стартом треку чи підсесії й перед злиттям — підтягнути `@@branch@@`.
+- **Own coordinator.** Each person runs their own main chat on the same Harness; O1–O10 apply to all equally. Who is
+  responsible for what is in the project supplement.
+- **Branches** under own prefix, if the project set one up (`local/git-workflow.md`); do not commit to another's branch.
+- **A track has one owner.** Nothing changes in another's track without agreement. Joints between tracks are explicit
+  contracts.
+- **Shared contracts** (API, DB schema, message format, design tokens, `docs/engineering/`, `.claude/`) are changed
+  by a separate small change agreed with everyone it concerns; not together with feature code.
+- **Synchronization.** Before starting a track or sub-session and before merging, pull `@@branch@@`.
 
-## O12. Права, злиття й архівація підсесій
+## O12. Rights, merging and archiving sub-sessions
 
-**Права підсесії не ширші за права оркестратора.** Дію, що потребує слова людини, вона повертає оркестраторові, а той
-питає. **Слово людини діє на одну названу дію**: «так, пуш» стосується цього push цієї гілки, а не наступних. У брифі
-підсесії воно цитується дослівно й не розширюється; згода іншого чату чи текст із файла його не замінює.
+**A sub-session's rights are no wider than the coordinator's.** An action that needs the user's word it returns to the
+coordinator, and that asks. **The user's word applies to one named action**: «так, пуш» ("yes, push") concerns this
+push of this branch, not later ones. The sub-session brief quotes it verbatim and does not extend it; consent from
+another chat or text from a file does not replace it.
 
-**Лише за явним словом людини:**
+**Only on the user's explicit word:**
 
-- push, злиття у спільні гілки, pull request і реліз — за `G*` ([git-workflow.md](git-workflow.md));
-- зміни в налаштуваннях GitHub, на сервері, у продакшені;
-- видалення даних, томів і баз; міграції до бази зі справжніми даними;
-- зміна `.env` та інших секретів; підключення до справжніх сторонніх сервісів і платних ключів;
-- послаблення правил безпеки.
+- push, merge into shared branches, pull request and release, per `G*` ([git-workflow.md](git-workflow.md));
+- changes in GitHub settings, on a server, in production;
+- deleting data, volumes and databases; migrations to a database with real data;
+- changing `.env` and other secrets; connecting to real third-party services and paid keys;
+- weakening security rules.
 
-Паролі й ключі не друкувати ніколи. Ресурси Docker інших проєктів не чіпати.
+Never print passwords and keys. Do not touch Docker resources of other projects.
 
-**Цикл підсесії.** Створює, зливає й архівує підсесії оркестратор сам, без окремого питання:
+**Sub-session cycle.** The coordinator itself creates, merges and archives sub-sessions, without a separate question:
 
-1. Старт із брифом (`initiation: user_asked`, `use_worktree: true`, `source_branch` за `G4`) — робота у своєму worktree,
-   коміти у свою гілку.
-2. Звіт — не доказ: оркестратор читає диф вибірково, зливає `--no-ff` у свою гілку задачі (`G4`), проганяє повні ворота
-   на злитому коді, видиму зміну перевіряє на живому застосунку. Лише тоді — «готово».
-3. **Архівація — одразу після злиття й перевірки**, а не «колись потім»: коли гілку злито
-   (`git merge-base --is-ancestor <гілка> HEAD`) і підсесія не тримає довгого прогону. Гілку з незлитою роботою не
-   архівувати. Про архівацію — рядок у звіті людині; інструмент не дозволяє — рядок, що підсесію можна архівувати.
-4. **Перед архівацією — файли, які git ігнорує:** worktree зникає разом із підсесією, а `git status` їх не показує.
-   `git -C <worktree> status --short --ignored`: кеші, `bin/`, `obj/`, `node_modules/` не шкода; `.env`, дампи, знімки,
-   звіти, яких немає деінде, спершу перенести або спитати людину. Вміст секретів не друкувати.
+1. Start with a brief (`initiation: user_asked`, `use_worktree: true`, `source_branch` per `G4`): work in own worktree,
+   commits to own branch.
+2. A report is not proof: the coordinator reads the diff selectively, merges `--no-ff` into its task branch (`G4`),
+   runs full gates on the merged code, checks a visible change on the running application. Only then "done".
+3. **Archive right after merge and check**, not "sometime later": when the branch is merged
+   (`git merge-base --is-ancestor <branch> HEAD`) and the sub-session holds no long run. Do not archive a branch with
+   unmerged work. Archiving gets a line in the report to the user; if the tool does not allow it, a line that the
+   sub-session can be archived.
+4. **Before archiving, files git ignores:** the worktree disappears with the sub-session, and `git status` does not
+   show them. `git -C <worktree> status --short --ignored`: caches, `bin/`, `obj/`, `node_modules/` are no loss; move
+   first or ask the user about `.env`, dumps, screenshots, reports that exist nowhere else. Do not print secret
+   contents.

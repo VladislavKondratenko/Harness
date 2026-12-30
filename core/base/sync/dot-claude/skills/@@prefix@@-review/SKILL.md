@@ -5,50 +5,51 @@ argument-hint: "Files or folders to review; add --fix to apply fixes"
 user-invocable: true
 ---
 
-# Рев'ю за правилами проєкту
+# Review by project rules
 
-> Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-review.md`, якщо є: за суперечності діє
-> доповнення.
+> Managed Harness file. First read the supplement `docs/engineering/local/skill-review.md`, if present; it wins on
+> conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-## 1. Обсяг
+## 1. Scope
 
-- Задано файли чи теки — беремо їх. Ні — зміни гілки: `git diff --name-only $(git merge-base @@branch@@ HEAD)` і нові
-  файли з `git status --porcelain`. Змін немає — спитай, що рев'ювити.
-- Мов в одного рев'юера не змішуй. Понад 25 файлів — діли за модулями; до 4 рев'юерів паралельно, в одному повідомленні.
-- Зміна контракту (`.proto`) — рев'юеру, що бачить і сервер, і клієнтів, або окремому лише на A13.
-- Мобільний код — агентові `@@prefix@@-mobile-reviewer`, якщо він є; решта — `@@prefix@@-reviewer`.
+- Files or folders given: take them. Not given: branch changes: `git diff --name-only $(git merge-base @@branch@@ HEAD)`
+  and new files from `git status --porcelain`. No changes: ask what to review.
+- Do not mix languages in one reviewer. Over 25 files: split by module; up to 4 reviewers in parallel, in one message.
+- A contract change (`.proto`) goes to a reviewer that sees both server and clients, or to a separate one only for A13.
+- Mobile code goes to the `@@prefix@@-mobile-reviewer` agent, if present; the rest to `@@prefix@@-reviewer`.
 
-Спершу ворота: рев'юер шукає те, чого не бачить машина. Якщо для цього стану коду вони ще не проходили — запусти сам
-вибіркові `sh tools/gates.sh` (немає скрипта — «Ворота якості» з файла стилю мови), а червоне додай до звіту.
+Gates first: the reviewer looks for what the machine does not see. If they have not yet run for this code state, run
+selective `sh tools/gates.sh` yourself (no script: "Quality gates" of the language style file), and add red to the
+report.
 
-## 2. Запуск
+## 2. Launch
 
 ```text
-Мова: C# | React | Python | Rust | Mobile
-Файли: <шляхи>
-Режим: changed-code | full-audit
-База: <коміт чи гілка, з якою порівнювати; для changed-code>
-Контекст: <що це за зміна, 1–2 речення; "рефакторинг" — якщо поведінка не мала змінитися; або "аудит наявного коду">
-Ворота: <що пройшло, що червоне, що не запускалося>
-Opus, бо: <причина>                                        (лише якщо model: opus)
+Language: C# | React | Python | Rust | Mobile
+Files: <paths>
+Mode: changed-code | full-audit
+Base: <commit or branch to compare with; for changed-code>
+Context: <what the change is, 1–2 sentences; "refactoring" if behavior must not change; or "audit of existing code">
+Gates: <what passed, what is red, what was not run>
+Opus because: <reason>                                        (only if model: opus)
 ```
 
-За замовчуванням рев'юер на Sonnet. `model: opus` — лише з причиною (O2): нетривіальні обчислення й округлення, гроші,
-сесія й секрети, міграція даних, гонки й алгоритми зі станом, базовий потік даних чи тема застосунку. Лише цю частину
-віддай окремому рев'юерові. Своїх припущень про порушення не передавай: він читає код сам.
+By default the reviewer is on Sonnet. `model: opus` only with a reason (O2): non-trivial computations and rounding,
+money, session and secrets, data migration, races and stateful algorithms, basic data flow or application theme. Give
+only that part to a separate reviewer. Do not pass your own assumptions about violations: it reads the code itself.
 
-## 3. Результат
+## 3. Result
 
-- Згрупуй знахідки за правилом і файлом. Спершу — хибна поведінка, безпека, втрата даних; далі архітектура й межі
-  (`A*`, `W6`, `W12`, `W32`, `W33`), тести, решта.
-- Без `--fix` — покажи звіт і спитай, чи виправляти.
-- З `--fix` — дрібне виправ сам, решту — новому виконавцеві відповідної мови: до ~15 рядків `file:line — Fix` на
-  агента, без перечитування модуля (O9). Між виправленнями — вибіркові ворота, наприкінці один раз
-  `sh tools/gates.sh --full`. Повторне рев'ю — лише зачеплених файлів і лише якщо були знахідки про архітектуру,
-  безпеку чи хибну поведінку.
+- Group findings by rule and file. First wrong behavior, security, data loss; then architecture and boundaries (`A*`,
+  `W6`, `W12`, `W32`, `W33`), tests, the rest.
+- Without `--fix`: show the report and ask whether to fix.
+- With `--fix`: fix small ones yourself, the rest to a new implementer of the matching language: up to ~15 lines
+  `file:line — Fix` per agent, without rereading the module (O9). Selective gates between fixes, `sh tools/gates.sh
+  --full` once at the end. Repeat review only of affected files and only if there were findings about architecture,
+  security or wrong behavior.

@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class SingleTypeCheckTests
 {
-    [Theory(DisplayName = "Вкладений або другий у файлі тип — знахідка")]
+    [Theory(DisplayName = "A nested type or a second type in a file is a finding")]
     [InlineData("class A { }", "")]
     [InlineData("class A { class B { } }", "S1:1")]
     [InlineData("class A { private sealed record B(int Id); }", "S1:1")]

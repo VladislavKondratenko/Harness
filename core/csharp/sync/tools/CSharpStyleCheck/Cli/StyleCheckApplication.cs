@@ -5,7 +5,7 @@ using CSharpStyleCheck.Sources;
 
 namespace CSharpStyleCheck.Cli;
 
-/// <summary>Точка входу без прив'язки до консолі: код виходу 0 — знахідок немає, 1 — є, 2 — помилка аргументів чи словника проєкту.</summary>
+/// <summary>Console-free entry point: exit 0 — no findings, 1 — findings, 2 — argument or project vocabulary error.</summary>
 internal static class StyleCheckApplication
 {
     private const int ExitClean = 0;
@@ -20,7 +20,7 @@ internal static class StyleCheckApplication
         string? problem = options.Error ?? vocabulary.Error;
         if (problem is not null)
         {
-            error.WriteLine($"Помилка: {problem}");
+            error.WriteLine($"Error: {problem}");
             return ExitUsageError;
         }
 

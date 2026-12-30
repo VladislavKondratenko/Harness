@@ -9,7 +9,7 @@ public sealed class LambdaBodyExemptionTests
     private const string NestedQueryBody = "orders.Where(order => Has(order.Statuses.Where(status => status.IsActive).Any()));";
     private const string BlockBuilderBody = "services.AddOptions(options => { options.Use(Build(a) + 1); });";
 
-    [Theory(DisplayName = "У файлах-винятках S22 не перевіряється всередині тіл лямбд")]
+    [Theory(DisplayName = "In exempt files S22 is not checked inside lambda bodies")]
     [InlineData("src/Shop.Data/Repositories/OrderQueries.cs")]
     [InlineData("src/Shop.Data/Repositories/Orders/OrderReader.cs")]
     [InlineData("src/Shop.Data/OrderRepository.cs")]
@@ -29,7 +29,7 @@ public sealed class LambdaBodyExemptionTests
         Assert.Equal(string.Empty, block);
     }
 
-    [Theory(DisplayName = "Той самий код в іншому файлі ловиться")]
+    [Theory(DisplayName = "The same code in another file is caught")]
     [InlineData("src/Shop.Data/OrderService.cs")]
     [InlineData("src/Shop.Data/Repository.cs.txt")]
     [InlineData("src/Shop.Data/RepositoriesHelper.cs")]
@@ -44,7 +44,7 @@ public sealed class LambdaBodyExemptionTests
         Assert.Equal("S22:1", block);
     }
 
-    [Fact(DisplayName = "У файлі-винятку аргументи поза тілом лямбди все одно перевіряються")]
+    [Fact(DisplayName = "In an exempt file, arguments outside a lambda body are still checked")]
     public void Check_ReportsArgumentsOutsideLambdaBodies_InExemptFiles()
     {
         string body = "rows.AddRange(stems.Select(stem => stem.Name));";

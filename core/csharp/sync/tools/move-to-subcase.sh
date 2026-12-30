@@ -1,13 +1,13 @@
 #!/usr/bin/env sh
-# Керований файл Harness: у проєкті не правити.
-# Перенесення файлів C# у теки за предметом (A2) без агента: теки, простір імен (S3) і `using` у всьому рішенні.
-# Вміст файлів, крім рядків `namespace` і `using`, не змінюється. Робота — в tools/move_to_subcase.py, триває секунди.
+# Managed Harness file: do not edit in the project.
+# Moving C# files into folders by subject (A2) without an agent: folders, namespace (S3), `using` across the solution.
+# File content is unchanged except `namespace` and `using` lines. tools/move_to_subcase.py does it, in seconds.
 #
-#   sh tools/move-to-subcase.sh <план>             — виконати план
-#   sh tools/move-to-subcase.sh <план> --dry-run   — лише перевірити план
+#   sh tools/move-to-subcase.sh <plan>             — execute the plan
+#   sh tools/move-to-subcase.sh <plan> --dry-run   — only check the plan
 #
-# План — текстовий файл, рядок на файл: «старий шлях», пробіл, «новий шлях» (від кореня репозиторію).
-# Тести переносяться тим самим планом. Далі — збірка і `sh tools/check-structure.sh --summary`.
+# A plan is a text file, one line per file: "old path", a space, "new path" (from the repository root).
+# Tests move with the same plan. Then build and `sh tools/check-structure.sh --summary`.
 
 set -eu
 

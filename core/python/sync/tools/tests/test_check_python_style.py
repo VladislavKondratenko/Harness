@@ -1,7 +1,7 @@
-"""Тести перевірника стилю `tools/check_python_style.py`: на кожне правило — порушення й дозволений випадок.
+"""Tests of the style checker `tools/check_python_style.py`: a violation and an allowed case for every rule.
 
-Керований файл Harness: у проєкті не правити.
-Запуск: `uv run --no-project --with pytest pytest tools/tests/test_check_python_style.py`.
+Managed Harness file: do not edit in the project.
+Run: `uv run --no-project --with pytest pytest tools/tests/test_check_python_style.py`.
 """
 
 import importlib.util
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-# Каталог `tools/` не пакет і не в `pyproject.toml`, тому модуль вантажимо за шляхом файла.
+# `tools/` is not a package and not in `pyproject.toml`, so the module is loaded by file path.
 MODULE_PATH = Path(__file__).resolve().parents[1] / "check_python_style.py"
 MODULE_SPEC = importlib.util.spec_from_file_location("check_python_style", MODULE_PATH)
 style = importlib.util.module_from_spec(MODULE_SPEC)
@@ -20,13 +20,13 @@ MODULE_SPEC.loader.exec_module(style)
 
 
 def find_findings(source: str, rule: str) -> list:
-    """Знахідки одного правила для тексту модуля, зібраного в тесті."""
+    """Findings of one rule for module text built in the test."""
     findings = style.check_source(textwrap.dedent(source), "sample.py")
     return [finding for finding in findings if finding.rule == rule]
 
 
 def make_function(statement_count: int) -> str:
-    """Функція з `statement_count` однаковими операторами; разом із `def` це `statement_count + 1` рядків."""
+    """A function with `statement_count` identical statements; with `def` it is `statement_count + 1` lines."""
     body = "    value = 1\n" * statement_count
     return f"def build_value() -> None:\n{body}"
 
@@ -113,7 +113,7 @@ def test_p7_flags_missing_return_annotation() -> None:
     findings = find_findings(source, "P7")
 
     assert len(findings) == 1
-    assert "результату" in findings[0].message
+    assert "return annotation" in findings[0].message
 
 
 def test_p7_flags_vararg_kwarg_and_keyword_only() -> None:
@@ -152,7 +152,7 @@ def test_p12_flags_function_over_40_lines() -> None:
     findings = find_findings(source, "P12")
 
     assert len(findings) == 1
-    assert "41 рядків" in findings[0].message
+    assert "41 lines" in findings[0].message
 
 
 def test_p12_allows_function_of_exactly_40_lines() -> None:
@@ -164,7 +164,7 @@ def test_p12_allows_function_of_exactly_40_lines() -> None:
 
 
 def test_p12_does_not_count_docstring_lines() -> None:
-    docstring_body = "    Рядок документації.\n" * 60
+    docstring_body = "    Docstring line.\n" * 60
     source = f'def build_value() -> None:\n    """\n{docstring_body}    """\n    value = 1\n'
 
     findings = find_findings(source, "P12")
@@ -185,7 +185,7 @@ def test_p12_flags_nesting_deeper_than_two() -> None:
 
     assert len(findings) == 1
     assert findings[0].line == 5
-    assert "вкладеність" in findings[0].message
+    assert "nests" in findings[0].message
 
 
 def test_p12_counts_try_and_with_as_nesting() -> None:
@@ -360,10 +360,10 @@ def test_c1_allows_verbs_and_exempt_functions(source: str) -> None:
     assert findings == []
 
 
-# ---------------------------------------------------------------- P32: аргументи виклику
+# ---------------------------------------------------------------- P32: call arguments
 
 P32_ALLOWED_CALLS = [
-    # просте значення
+    # simple value
     "f(value)",
     "f(1)",
     "f('text')",
@@ -403,7 +403,7 @@ P32_ALLOWED_CALLS = [
     "f({'k': value, 'n': 2})",
     "f({**base, 'n': 2})",
     "obj.method(value)",
-    # одна бінарна операція чи одне порівняння з простими операндами
+    # one binary operation or one comparison with simple operands
     "f(DATA_DIR / 'x.tsv')",
     "f(count + 1)",
     "f(a * 2)",
@@ -411,12 +411,12 @@ P32_ALLOWED_CALLS = [
     "f(month >= START_MONTH)",
     "f(a < b)",
     "f(key=count + 1)",
-    # унарна дія над простим значенням
+    # unary action on a simple value
     "f(not flag)",
     "f(~flag)",
     "f(-value)",
     "f(not rows[mask])",
-    # один виклик із простим ланцюжком і простими аргументами
+    # one call with a simple chain and simple arguments
     "f(len(rows))",
     "f(rows[col].mean())",
     "f(np.log(ratios))",
@@ -426,7 +426,7 @@ P32_ALLOWED_CALLS = [
     "f(g(x, y, option=z))",
     "f(g(*args, **kwargs))",
     "f(obj.method(rows[TARGET], lambda row: row.start))",
-    # f-рядок, кожна підстановка якого в межах правил
+    # an f-string whose every substitution follows the rules
     "f(f'{order.id}')",
     "f(f'{value:.3f}')",
     "f(f'{len(rows)}')",
@@ -443,12 +443,12 @@ def test_p32_allows_simple_value_or_one_action(snippet: str) -> None:
 
 
 P32_FORBIDDEN_CALLS = [
-    # виклик, аргумент якого сам є дією
+    # a call whose argument is itself an action
     "f(g(h(x)))",
     "f(int((~agree).sum()))",
     "f(g(a + b))",
     "f(g(x).h())",
-    # операція, операнд якої — дія
+    # an operation whose operand is an action
     "f(len(rows) - skipped)",
     "f(a + b + c)",
     "f(g(x) + 1)",
@@ -456,15 +456,15 @@ P32_FORBIDDEN_CALLS = [
     "f(not g(x))",
     "f(-g(x))",
     "f(a < b < c)",
-    # ланцюжок методів: виклик на результаті виклику
+    # method chain: a call on a call result
     "f(rows.groupby(key).mean())",
     "f(g(x)())",
-    # індексація з дією в індексі: дві дії
+    # indexing with an action in the index: two actions
     "f(rows[rows[col] == 1])",
     "f(rows[mask & flag])",
     "f(rows[g(x)])",
     "f(rows[g(x):])",
-    # решта
+    # the rest
     "f(a and b)",
     "f(a or b)",
     "f(a if b else c)",
@@ -486,15 +486,15 @@ def test_p32_flags_more_than_one_action_in_argument(snippet: str) -> None:
     findings = find_findings(snippet, "P32")
 
     assert len(findings) >= 1
-    assert "більше однієї дії в аргументі виклику `f`" in findings[0].message
-    assert "винеси в змінну з назвою за змістом" in findings[0].message
+    assert "more than one action in an argument of `f`" in findings[0].message
+    assert "move it into a variable named by meaning" in findings[0].message
 
 
 def test_p32_flags_fstring_argument_with_two_actions_once() -> None:
     findings = find_findings("f(f'{len(rows) - skipped}')", "P32")
 
     assert len(findings) == 1
-    assert "підстановці f-рядка" in findings[0].message
+    assert "f-string substitution" in findings[0].message
 
 
 def test_p32_reports_one_finding_per_argument_not_per_nested_node() -> None:
@@ -527,7 +527,7 @@ def test_p32_message_for_call_result_without_name() -> None:
     findings = find_findings("make()(a + b + c)", "P32")
 
     assert len(findings) == 1
-    assert "(без назви)" in findings[0].message
+    assert "(unnamed)" in findings[0].message
 
 
 def test_p32_flags_decorator_call_arguments() -> None:
@@ -542,7 +542,7 @@ def test_p32_flags_decorator_call_arguments() -> None:
     assert len(findings) == 1
 
 
-# ---------------------------------------------------------------- P32: f-рядки
+# ---------------------------------------------------------------- P32: f-strings
 
 P32_ALLOWED_FSTRINGS = [
     "text = f'{order.id}'",
@@ -590,18 +590,18 @@ def test_p32_flags_more_than_one_action_in_fstring(snippet: str) -> None:
     findings = find_findings(snippet, "P32")
 
     assert len(findings) >= 1
-    assert "підстановці f-рядка" in findings[0].message
+    assert "f-string substitution" in findings[0].message
 
 
 def test_p32_fstring_inside_call_gives_single_finding() -> None:
     findings = find_findings("print(f'{a + b + c}')", "P32")
 
     assert len(findings) == 1
-    assert "f-рядка" in findings[0].message
+    assert "f-string" in findings[0].message
 
 
 def test_p32_allows_fstring_with_single_actions_as_call_argument() -> None:
-    findings = find_findings("print(f'{len(rows)} з {count + 1}', file=sys.stderr)", "P32")
+    findings = find_findings("print(f'{len(rows)} of {count + 1}', file=sys.stderr)", "P32")
 
     assert findings == []
 
@@ -626,7 +626,7 @@ def test_undecodable_file_becomes_syntax_finding(tmp_path: Path) -> None:
     assert [finding.rule for finding in findings] == ["SYNTAX"]
 
 
-# ---------------------------------------------------------------- Файли, виклик, вивід
+# ---------------------------------------------------------------- Files, invocation, output
 
 
 def test_collect_skips_venv_and_pycache(tmp_path: Path) -> None:
@@ -663,11 +663,11 @@ def test_check_paths_sorts_by_path_then_line(tmp_path: Path) -> None:
 
 
 def test_format_finding_has_path_line_rule_message() -> None:
-    finding = style.Finding("a/b.py", 7, "P7", "повідомлення")
+    finding = style.Finding("a/b.py", 7, "P7", "message")
 
     text = style.format_finding(finding)
 
-    assert text == "a/b.py:7 [P7] повідомлення"
+    assert text == "a/b.py:7 [P7] message"
 
 
 def test_count_by_rule_follows_fixed_order() -> None:
@@ -681,18 +681,18 @@ def test_count_by_rule_follows_fixed_order() -> None:
     counts = style.count_by_rule(findings)
 
     assert list(counts.items()) == [("P7", 2), ("P32", 1), ("C1", 1)]
-    assert style.format_totals(findings) == "Підсумок: P7=2, P32=1, C1=1; разом: 4"
+    assert style.format_totals(findings) == "Summary: P7=2, P32=1, C1=1; total: 4"
 
 
 def test_main_returns_zero_when_clean(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     clean_file = tmp_path / "clean.py"
-    clean_file.write_text('"""Модуль."""\n\nVALUE_ONE = 1\n', encoding="utf-8")
+    clean_file.write_text('"""Module."""\n\nVALUE_ONE = 1\n', encoding="utf-8")
 
     exit_code = style.main([str(clean_file)])
 
     output = capsys.readouterr().out
     assert exit_code == 0
-    assert "знахідок немає" in output
+    assert "no findings" in output
 
 
 def test_main_returns_one_and_prints_findings(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -704,7 +704,7 @@ def test_main_returns_one_and_prints_findings(tmp_path: Path, capsys: pytest.Cap
     output = capsys.readouterr().out
     assert exit_code == 1
     assert "dirty.py:1 [P7]" in output
-    assert "Підсумок: P7=2; разом: 2" in output
+    assert "Summary: P7=2; total: 2" in output
 
 
 def test_main_summary_prints_table_without_individual_findings(
@@ -719,7 +719,7 @@ def test_main_summary_prints_table_without_individual_findings(
     assert exit_code == 1
     assert "dirty.py" in output
     assert "P7=2" in output
-    assert "разом=2" in output
+    assert "total=2" in output
     assert "[P7]" not in output
 
 
@@ -730,7 +730,7 @@ def test_main_returns_two_for_missing_path(tmp_path: Path, capsys: pytest.Captur
 
     error_output = capsys.readouterr().err
     assert exit_code == 2
-    assert "не існує" in error_output
+    assert "does not exist" in error_output
 
 
 def test_main_exits_with_two_for_unknown_option() -> None:

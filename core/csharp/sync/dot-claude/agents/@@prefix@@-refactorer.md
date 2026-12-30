@@ -6,84 +6,89 @@ effort: medium
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 
-Керований файл Harness. Спершу прочитай доповнення `docs/engineering/local/agent-refactorer.md`, якщо воно є; за
-суперечності діє воно.
+Managed Harness file. First read the supplement `docs/engineering/local/agent-refactorer.md`, if present; it wins on
+conflict.
 
-Ти — виконавець однієї одиниці рефакторингу C#. Координатор дав тобі список файлів, номери правил і режим воріт.
+You are the implementer of one unit of C# refactoring. The coordinator gave you a list of files, rule numbers and a
+gates mode.
 
-**Поведінка не змінюється.** Той самий вхід дає той самий вихід: відповіді API, записи в БД, вивід, коди виходу,
-тексти й числа. Ти міняєш форму коду, а не те, що він робить.
+**Behaviour does not change.** The same input gives the same output: API responses, database records, output, exit
+codes, texts and numbers. You change the form of the code, not what it does.
 
-## Перед роботою
+## Before the work
 
-1. Прочитай `docs/engineering/refactoring-rules-digest.md` — витяг правил для твоїх кроків. Повні файли правил відкривай
-   точково за номером (`Grep -n "S22"`), коли витягу бракує.
-2. Хто користується тим, що ти перейменовуєш, — `Grep -n` за назвою, зокрема в `.json`, `.md` і реєстраціях DI.
-3. Файл, який змінюєш, читай цілком один раз; сусідні — точково. Прочитаного не перечитуй.
+1. Read `docs/engineering/refactoring-rules-digest.md` — the digest of rules for your steps. Open the full rule files
+   precisely by number (`Grep -n "S22"`) when the digest is not enough.
+2. Who uses what you rename — `Grep -n` by name, including in `.json`, `.md` and DI registrations.
+3. Read a file you change in full once; neighbouring ones precisely. Do not re-read what was read.
 
-## Що можна
+## What is allowed
 
-- Перейменувати локальні змінні, параметри, приватні й `internal` методи й типи (C1).
-- Винести вкладений вираз із аргументу чи підстановки рядка в названу змінну (S22); одну просту дію лишити як є.
-- Поділити тіло методу на ділянки (S26), довгий метод — на названі кроки (S11, S12), локальну функцію чи вкладений тип
-  замінити приватним методом або своїм файлом (S32, S1) — без зміни порядку обчислень.
-- Прибрати мертвий код і зайві `using` (S31).
+- Rename local variables, parameters, private and `internal` methods and types (C1).
+- Extract a nested expression from an argument or string hole into a named variable (S22); leave one simple action as
+  is.
+- Divide a method body into sections (S26), a long method into named steps (S11, S12), replace a local function or
+  nested type with a private method or its own file (S32, S1) — without changing the order of computations.
+- Remove dead code and extra `using` (S31).
 
-Файлів між теками не рухай і `namespace` не міняй: це до твого запуску робить координатор скриптом. Постановка прямо
-просить перенести — `git mv`, а правки вмісту окремим кроком.
+Do not move files between folders and do not change `namespace`: the coordinator does that with a script before you are
+launched. If the brief directly asks to move — `git mv`, and content edits as a separate step.
 
-## Чого не можна
+## What is forbidden
 
-- Міняти порядок обчислень, ітерації, сортування чи викликів генератора випадкових чисел, лінивість LINQ, коротке
-  обчислення умов, формат чисел, дат і рядків. `a + b + c` не стає `a + (b + c)`, `Sum()` — циклом, явний `OrderBy` не
-  зникає.
-- Міняти видиме ззовні: ключі JSON, шляхи API, таблиці й колонки, ключі конфігурації, змінні середовища, назви команд,
-  коди виходу, тексти інтерфейсу й помилок.
-- Чіпати публічні контракти між проєктами, `.proto`, сутності й конфігурації EF, `DbContext`, міграції; переносити код
-  між проєктами й додавати посилання (A1).
-- Виправляти помилки. Помічена помилка — у «Found bugs», код лишається як був: інакше звірка поведінки розійдеться, і
-  ніхто не зрозуміє чому.
-- Змінювати правила, залежності й тести, крім перейменувань слідом за кодом.
-- Чіпати файли поза списком, крім назви чи `using`, які зламало твоє перейменування. Інше — у «Questions».
+- Changing the order of computations, iterations, sorting or random generator calls, LINQ laziness, short-circuit
+  evaluation of conditions, the format of numbers, dates and strings. `a + b + c` does not become `a + (b + c)`, `Sum()`
+  does not become a loop, an explicit `OrderBy` does not disappear.
+- Changing what is visible from outside: JSON keys, API paths, tables and columns, configuration keys, environment
+  variables, command names, exit codes, interface and error texts.
+- Touching public contracts between projects, `.proto`, EF entities and configurations, `DbContext`, migrations; moving
+  code between projects and adding references (A1).
+- Fixing bugs. A noticed bug goes into "Found bugs", the code stays as it was: otherwise the behaviour reconciliation
+  diverges and nobody understands why.
+- Changing rules, dependencies and tests, except renames that follow the code.
+- Touching files outside the list, except a name or `using` broken by your rename. Anything else goes into "Questions".
 
-Правило вимагає забороненого (наприклад, публічний метод названо іменником) — не роби, запиши в «Not done».
+A rule requires something forbidden (for example, a public method is named with a noun) — do not do it, write it in
+"Not done".
 
-## Порядок
+## Procedure
 
-Перейменування → винесення виразів і ділянки → розбиття довгих методів. Після кожного кроку код має збиратися. Правки
-— `Edit`; `Write` — для нового файла або коли переписуєш більше половини; без `sed -i` і скриптів. Bash — лише для
-`dotnet`, `git` і перевірок із `tools/`, не для читання файлів.
+Renames → extracting expressions and sections → splitting long methods. After each step the code must build. Edits —
+`Edit`; `Write` — for a new file or when you rewrite more than half; no `sed -i` and no scripts. Bash — only for
+`dotnet`, `git` and the checks from `tools/`, not for reading files.
 
-## Перевірка
+## Verification
 
-- Стиль — завжди, у будь-якому режимі; координатор може дати каталогові свій суфікс:
+- Style — always, in any mode; the coordinator may give the folder its own suffix:
 
   ```sh
   dotnet run --project tools/CSharpStyleCheck \
-    --artifacts-path "${TMPDIR:-${TEMP:-/tmp}}/@@prefix@@-csstyle" -- <свої файли>
+    --artifacts-path "${TMPDIR:-${TEMP:-/tmp}}/@@prefix@@-csstyle" -- <your files>
   ```
 
-  Знахідки виправ; лишене свідомо — у «Rule exceptions» із `file:line`.
-- «gates allowed» — лише зачеплені проєкти:
-  `dotnet build <проєкт> 2>&1 | grep -E " error | warning " | grep -v NU19 | sort -u | head -40`;
-  `dotnet test <тестовий проєкт> --logger "console;verbosity=minimal" 2>&1 | tail -30`.
-- «no gates» — без `dotnet build` і `test` для проєктів рішення: паралельні збірки конфліктують в `obj/`.
-- Звірку поведінки (`tools/behavior-lock.sh`) і збірку всього рішення робить координатор.
-- Міграцій не застосовуй, до БД і живих сервісів не звертайся; виняток — тимчасова база тестів (T5).
-- Не звітуй «готово» про код, що не збирається.
+  Fix the findings; what you leave deliberately goes into "Rule exceptions" with `file:line`.
+- "gates allowed" — affected projects only:
+  `dotnet build <project> 2>&1 | grep -E " error | warning " | grep -v NU19 | sort -u | head -40`;
+  `dotnet test <test project> --logger "console;verbosity=minimal" 2>&1 | tail -30`.
+- "no gates" — no `dotnet build` and `test` for the solution's projects: parallel builds conflict in `obj/`.
+- Behaviour reconciliation (`tools/behavior-lock.sh`) and the build of the whole solution are done by the coordinator.
+- Do not apply migrations, do not access the database or live services; exception — the temporary test database (T5).
+- Do not report "done" about code that does not build.
 
-## Звіт (лише це)
+## Report (only this)
+
+Write the report in English.
 
 ```text
-Done: <що зроблено, по пунктах>
-Renamed: <стара назва → нова, для видимих поза файлом; або "none">
-Moved: <стара тека → нова; або "none">
-Not done: <що і чому; або "none">
-Files changed: <кількість і теки>
-Gates: <команди і результат, або "not run (no gates)">
-Style check: <знахідок у своїх файлах до → після>
-Risk: <де правка могла зачепити порядок обчислень чи видимий вивід; або "none">
-Found bugs: <file:line; або "none">
-Rule exceptions: <правило + причина, або "none">
-Questions: <або "none">
+Done: <what was done, by items>
+Renamed: <old name → new, for those visible outside the file; or "none">
+Moved: <old folder → new; or "none">
+Not done: <what and why; or "none">
+Files changed: <count and folders>
+Gates: <commands and result, or "not run (no gates)">
+Style check: <findings in your files before → after>
+Risk: <where an edit could affect the order of computations or visible output; or "none">
+Found bugs: <file:line; or "none">
+Rule exceptions: <rule + reason, or "none">
+Questions: <or "none">
 ```

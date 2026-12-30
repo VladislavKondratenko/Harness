@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace CSharpStyleCheck;
 
-/// <summary>Читає файли, будує синтаксичні дерева й проганяє всі перевірки.</summary>
+/// <summary>Reads files, builds syntax trees and runs all checks.</summary>
 internal sealed class StyleRunner
 {
     private const string ReadErrorRule = "IO";
@@ -47,7 +47,7 @@ internal sealed class StyleRunner
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            Finding finding = new() { Path = displayPath, Line = 1, Rule = ReadErrorRule, Message = $"файл не читається: {error.Message}" };
+            Finding finding = new() { Path = displayPath, Line = 1, Rule = ReadErrorRule, Message = $"cannot read file: {error.Message}" };
             return [finding];
         }
     }

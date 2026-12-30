@@ -5,46 +5,46 @@ argument-hint: "Service (library) and entity or field to add/change, e.g. 'Order
 user-invocable: true
 ---
 
-Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-add-entity.md`, якщо є: за суперечності діє воно.
+Managed Harness file. First read the supplement `docs/engineering/local/skill-add-entity.md`, if present; it wins on
+conflict.
 
-# Додати або змінити сутність у сервісі
+# Add or change an entity in a service
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Прочитай A1, A3, A4, A10 у `docs/engineering/services.md` і `architecture.md`, їхні доповнення в `local/`, а також файли
-сусідніх сутностей і конфігурацій тієї самої області **того самого сервісу**.
+Read A1, A3, A4, A10 in `docs/engineering/services.md` and `architecture.md`, their supplements in `local/`, and the
+files of neighbouring entities and configurations of the same area **of the same service**.
 
-Нижче `{Module}` — сервіс, `{Library}` — його бібліотека, `{library}` — назва її схеми (нижній регістр), `{Area}` —
-предмет усередині. Корінь — `src/Services/@@Project@@.{Module}.{Library}/`. Сервіс без бібліотек: корінь — сам хост
-`src/Services/@@Project@@.{Module}/`, схема й контекст — `{module}`, `{Module}DbContext`.
+Below `{Module}` is the service, `{Library}` its library, `{library}` its schema name (lower case), `{Area}` the subject
+inside. The root is `src/Services/@@Project@@.{Module}.{Library}/`. A service without libraries: the root is the host
+itself `src/Services/@@Project@@.{Module}/`, schema and context are `{module}`, `{Module}DbContext`.
 
-Сутність належить рівно одній бібліотеці одного сервісу. Не знаєш, кому, або дані потрібні двом — зупинись і запитай
-оркестратора: це рішення про межу.
+An entity belongs to exactly one library of one service. If you do not know which, or two need the data, stop and ask
+the coordinator: this is a decision about a boundary.
 
-## Без FK між схемами (A4)
+## No FK between schemas (A4)
 
-- Зовнішній ключ — лише на таблицю **своєї** схеми. Посилання на чужий об'єкт (`{Other}Id`) — звичайна колонка без
-  `HasOne`/`HasForeignKey` і без навігації; індекс під вибірку — можна.
-- Чи існує чужий об'єкт і чи належить він власникові з контексту виклику, перевіряє сервіс через gRPC до власника
-  (скіл `@@prefix@@-add-grpc-contract`) або довіряє `ICallContext` (A13), а не БД.
+- A foreign key only to a table of **your own** schema. A reference to another's object (`{Other}Id`) is an ordinary
+  column without `HasOne`/`HasForeignKey` and without navigation; an index for selection is allowed.
+- Whether another's object exists and belongs to the owner from the call context is checked by the service through gRPC
+  to the owner (skill `@@prefix@@-add-grpc-contract`) or by trusting `ICallContext` (A13), not by the DB.
 
-## 0. Чи має це поле тут бути
+## 0. Should this field be here
 
-Для кожного нового поля дай відповідь: хто в житті його вводить або бачить? Немає відповіді, а в проєкті діє A5 —
-зупинись і запитай.
+For every new field answer: who in real life enters or sees it? No answer and A5 applies in the project: stop and ask.
 
-## 1. Domain/ — доменна модель
+## 1. Domain/: domain model
 
 `Domain/{Area}/{Name}.cs`:
 
 ```csharp
 namespace @@Project@@.Orders.Checkout.Domain.Orders;
 
-/// <summary>Замовлення клієнта.</summary>
+/// <summary>A customer's order.</summary>
 public sealed record class Order
 {
     public required int Id { get; init; }
@@ -56,73 +56,75 @@ public sealed record class Order
 }
 ```
 
-Енами — у `Domain/{Area}/{Name}Enums/{EnumName}.cs`, з `None = 0` і явними номерами (S8). Межі діапазонів —
-`public const` у записі (A4).
+Enums go to `Domain/{Area}/{Name}Enums/{EnumName}.cs`, with `None = 0` and explicit numbers (S8). Range limits are
+`public const` in the record (A4).
 
-## 2. Data/ — сутність, конфігурація, мапер
+## 2. Data/: entity, configuration, mapper
 
-Усе про один предмет лежить разом у `Data/{Area}/` (A2).
+Everything about one subject lives together in `Data/{Area}/` (A2).
 
-- **`{Name}Entity.cs`** — `internal sealed class`, `{ get; set; }`, навігації nullable (S7), колекції `= [];`, без
-  порожніх рядків між властивостями (S28). XML-коментар — де семантика неочевидна (S30); для чужого ідентифікатора —
-  чий він: `/// <summary>Клієнт із сервісу Clients; FK немає (A4).</summary>`.
-- **`{Name}Configuration.cs`** — `internal sealed class … : IEntityTypeConfiguration<{Name}Entity>`, блоки в порядку A4:
-  `ToTable("{Names}", SchemaName.{Library}, …)` із check-обмеженнями; ключ; властивості (`HasMaxLength` для рядків,
-  `decimal` з явною точністю, унікальні індекси для кодів, індекси під типові запити); зв'язки всередині схеми з явним
-  `OnDelete`.
-- **`{Area}Mapper.cs`** — `internal static class`, `MapToModel()` / `MapToEntity()`, без логіки (A3). Мапінг proto ↔
-  домен — не тут, а в мапері зрізу.
+- **`{Name}Entity.cs`**: `internal sealed class`, `{ get; set; }`, navigations nullable (S7), collections `= [];`,
+  no blank lines between properties (S28). An XML comment where the semantics are not obvious (S30); for another's
+  identifier, whose it is: `/// <summary>Client from the Clients service; no FK (A4).</summary>`.
+- **`{Name}Configuration.cs`**: `internal sealed class … : IEntityTypeConfiguration<{Name}Entity>`, blocks in the A4
+  order: `ToTable("{Names}", SchemaName.{Library}, …)` with check constraints; key; properties (`HasMaxLength` for
+  strings, `decimal` with explicit precision, unique indexes for codes, indexes for typical queries); relationships
+  within the schema with explicit `OnDelete`.
+- **`{Area}Mapper.cs`**: `internal static class`, `MapToModel()` / `MapToEntity()`, no logic (A3). Mapping proto ↔
+  domain is not here but in the slice mapper.
 
-## 3. DbContext і схема
+## 3. DbContext and schema
 
-- `DbSet` — у `Data/{Library}DbContext.cs`, у групу своєї області.
-- `HasDefaultSchema(SchemaName.{Library})`, константа `SchemaName` і таблиця міграцій у своїй схемі
-  (`MigrationsHistoryTable("__EFMigrationsHistory", SchemaName.{Library})`) уже є; бібліотека нова — створи.
+- `DbSet` goes into `Data/{Library}DbContext.cs`, into its area's group.
+- `HasDefaultSchema(SchemaName.{Library})`, the `SchemaName` constant and the migrations table in your own schema
+  (`MigrationsHistoryTable("__EFMigrationsHistory", SchemaName.{Library})`) already exist; if the library is new, create
+  them.
 
-## 4. Репозиторій і читання
+## 4. Repository and reads
 
-- Метод у `I{Area}Repository` (`public`) і `{Area}Repository` (`internal`): приймає й повертає доменні моделі,
-  `CancellationToken`, `ValueTask`, до 3 параметрів (S13, S14); контекст — з `IDbContextFactory`; зміна й видалення —
-  `ExecuteUpdateAsync` / `ExecuteDeleteAsync`; кожна вибірка — з явним `OrderBy` (A6). Нова область — новий
-  репозиторій і рядок у `Data/Registrations.cs`.
-- Читання, після якого нічого не змінюють, — запит `{Subject}Query.cs` у зрізі (Dapper) або в репозиторії, якщо проєкт
-  обрав EF для читання (A4). Поле перейменовано чи прибрано — `Grep` за назвою колонки в SQL.
+- A method in `I{Area}Repository` (`public`) and `{Area}Repository` (`internal`): accepts and returns domain models,
+  `CancellationToken`, `ValueTask`, up to 3 parameters (S13, S14); context from `IDbContextFactory`; update and delete
+  through `ExecuteUpdateAsync` / `ExecuteDeleteAsync`; every selection with an explicit `OrderBy` (A6). A new area means
+  a new repository and a line in `Data/Registrations.cs`.
+- A read after which nothing is changed is a `{Subject}Query.cs` query in the slice (Dapper), or in the repository if
+  the project chose EF for reads (A4). A field renamed or removed: `Grep` the column name in SQL.
 
-## 5. Збірка, схема і міграція
+## 5. Build, schema and migration
 
 ```bash
 dotnet build src/Services/@@Project@@.{Module}
 dotnet ef dbcontext script --project src/Services/@@Project@@.{Module}.{Library} \
   --startup-project src/Services/@@Project@@.{Module} --context {Library}DbContext \
-  -o <тимчасова тека>/{library}-schema.sql
+  -o <temp folder>/{library}-schema.sql
 ```
 
-Переглянь SQL: усі таблиці у своїй схемі, типи, nullable, FK лише всередині схеми, індекси, check.
+Review the SQL: all tables in your schema, types, nullable, FK only within the schema, indexes, check.
 
-Міграцію створюй лише якщо задача про це просить:
+Create a migration only if the task asks for it:
 
 ```bash
-dotnet ef migrations add <ЗмістовнаНазва> --project src/Services/@@Project@@.{Module}.{Library} \
+dotnet ef migrations add <DescriptiveName> --project src/Services/@@Project@@.{Module}.{Library} \
   --startup-project src/Services/@@Project@@.{Module} --context {Library}DbContext \
   --output-dir Data/Migrations
 ```
 
-- Рядок підключення дає `DesignTimeDbContextFactory` (A10); змінних середовища не змінюй.
-- Міграція не торкається чужих схем і сумісна з попередньою версією коду — перевір у згенерованому файлі.
-- Нова бібліотека з міграціями — додай її туди, де проєкт збирає міграції для випуску (A14).
-- `dotnet ef database update` — ніколи без прямого прохання; міграції на справжніх даних — лише за словом людини.
+- The connection string comes from `DesignTimeDbContextFactory` (A10); do not change environment variables.
+- The migration touches no other schemas and is compatible with the previous version of the code: check in the generated
+  file.
+- A new library with migrations: add it where the project collects migrations for release (A14).
+- `dotnet ef database update`: never without a direct request; migrations on real data only on the user's word.
 
-## 6. Тести
+## 6. Tests
 
-`tests/@@Project@@.{Module}.Tests`, на справжньому PostgreSQL (T5): запис → читання → мапінг збігається; для
-нетривіальної вибірки (фільтр, сортування, ключ власника) — окремий тест; для запиту Dapper — тест завжди.
+`tests/@@Project@@.{Module}.Tests`, on real PostgreSQL (T5): write → read → mapping matches; a separate test for a
+non-trivial selection (filter, sorting, owner key); for a Dapper query a test always.
 
-## 7. Дані людини
+## 7. A person's data
 
-Таблиця має номер людини чи інші її дані — додай її у стирач бібліотеки (A4) і в тест стирання: після події про
-видалення акаунта рядків людини не лишається.
+If a table holds a person's id or other data of theirs, add it to the library eraser (A4) and to the erasure test:
+after the account deletion event no rows of the person remain.
 
-## 8. Документація
+## 8. Documentation
 
-Нова таблиця — рядок у «Схеми й таблиці» (`docs/engineering/local/services.md`) у тій самій зміні. Доменні документи в
-`docs/` — опис сутностей і зв'язків (A12).
+A new table means a row in "Schemas and tables" (`docs/engineering/local/services.md`) in the same change. Domain
+documents in `docs/`: description of entities and relationships (A12).

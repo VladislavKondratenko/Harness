@@ -3,37 +3,40 @@ name: harness-sync
 description: Roll the current core out to all connected projects, each on its own branch in a separate worktree, run the project's gates and report. Use when the user says "онови проєкти", "синхронізуй", "рознеси зміни", or after core/ changed and the projects should receive it.
 ---
 
-# Рознести ядро по проєктах
+# Roll the core out to the projects
 
-Потрібне слово людини на оновлення. Воно не дозволяє злиття й push у проєктах.
+Needs the user's word for the update. That word does not allow merging or pushing in the projects.
 
-## 1. Перед початком
+## 1. Before you start
 
-- Ядро закомічене, ворота зелені.
-- `python tools/harness.py news`: є незібране — спершу `harness-collect`, інакше проєкти отримають старіше за власне.
-- `python tools/harness.py status -v`: `modified`, `diverged`, `removed-modified` — теж `harness-collect`.
+- The core is committed, the gates are green.
+- `python tools/harness.py news`: something is not collected — `harness-collect` first, otherwise projects receive a version
+  older than their own.
+- `python tools/harness.py status -v`: `modified`, `diverged`, `removed-modified` — also `harness-collect`.
 
-## 2. Кожен проєкт — у своєму worktree
+## 2. Each project in its own worktree
 
-Основної теки не чіпай: там може бути чужа робота.
+Do not touch the main folder: someone else's work may be there.
 
 ```sh
-git -C <тека> worktree add <тимчасова тека> -b harness/sync-<дата> <робоча гілка>
-python tools/harness.py apply <проєкт> --into <тимчасова тека> --dry-run
-python tools/harness.py apply <проєкт> --into <тимчасова тека>
+git -C <folder> worktree add <temporary folder> -b harness/sync-<date> <working branch>
+python tools/harness.py apply <project> --into <temporary folder> --dry-run
+python tools/harness.py apply <project> --into <temporary folder>
 ```
 
-Код виходу 2 — щось пропущено: назви файли у звіті, `--take-core` без згоди людини не став.
+Exit code 2 — something was skipped: name the files in the report, never use `--take-core` without the user's consent.
 
-Далі в тій самій теці:
+Then in the same folder:
 
-1. Прочитай диф. Змінився номер чи зміст правила — перевір посилання в `CLAUDE.md` і `docs/engineering/local/`.
-2. Ворота проєкту. Нове правило ламає старий код — код не переписуй: порахуй порушення й повернися з питанням.
-3. Коміт `Update harness` у гілку. Назва коміту й гілки проєкту — за його правилами, якщо вони інші.
+1. Read the diff. If a rule's number or content changed, check references in `CLAUDE.md` and `docs/engineering/local/`.
+2. The project's gates. If a new rule breaks old code, do not rewrite the code: count the violations and come back with a question.
+3. Commit `Update harness` to the branch. Commit and branch names follow the project's rules if they differ.
 
-Worktree створюєш ти; кроки в ньому для двох і більше проєктів віддай `harness-syncer`, по одному на проєкт. Проте збірки кількох проєктів одночасно не запускай: вони забивають одну машину.
+You create the worktrees; for two or more projects give the steps inside them to `harness-syncer`, one per project. Still, never
+run builds of several projects at the same time: they overload one machine.
 
-## 3. Звіт людині
+## 3. Report to the user
 
-Для кожного проєкту: гілка, скільки файлів, ворота (або чому не запускалися), що пропущено, що потребує рішення. Запитай, які гілки зливати.
-Після злиття прибери worktree й гілку, переконавшись через `git merge-base --is-ancestor`, що все злито.
+For each project: branch, how many files, gates (or why they were not run), what was skipped, what needs a decision. Ask which
+branches to merge. After the merge remove the worktree and branch, having checked with `git merge-base --is-ancestor` that
+everything is merged.

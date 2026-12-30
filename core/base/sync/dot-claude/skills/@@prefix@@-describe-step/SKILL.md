@@ -5,38 +5,43 @@ argument-hint: "Stage and step, e.g. 'етап 2, крок: резервуван
 user-invocable: true
 ---
 
-# Описовий документ кроку
+# Descriptive document of a step
 
-Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-describe-step.md`, якщо є: за суперечності
-діє воно.
+Managed Harness file. First read the supplement `docs/engineering/local/skill-describe-step.md`, if present; it wins on
+conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Мета документа — щоб людина **зрозуміла процес**, а не щоб задокументувати код. Після прочитання вона має вміти своїми
-словами пояснити, що відбувається на цьому кроці і чому саме так. Предметну область визначає людина, а не агент.
+The goal of the document is for the user to **understand the process**, not to document the code. After reading it they
+must be able to explain in their own words what happens at this step and why exactly so. The domain is defined by the
+user, not the agent.
 
-Виконавець — агент `@@prefix@@-doc-writer`, один на файл; для звірки готового опису з кодом досить Sonnet. Головний чат
-документ сам не пише: дає в постановці назви типів і методів кроку, а стики між файлами звіряє за звітами (O9).
+The implementer is the `@@prefix@@-doc-writer` agent, one per file; Sonnet is enough to check a finished description
+against the code. The main chat does not write the document itself: it gives type and method names of the step in the
+brief and checks the joints between files by the reports (O9).
 
-## 1. Прочитай перед тим, як писати
+## 1. Read before writing
 
-1. `CLAUDE.md` — принципи проєкту.
-2. `ROADMAP.md` — розділ етапу. Є конвеєр `docs/engineering/documentation.md` — ще наміри `F-NNN` і архітектура
-   (`K-NNN`, ADR), на які посилається трек: лише потрібні розділи.
-3. Доменну документацію в `docs/` і код кроку (сутності, контракти) — фізично, не з пам'яті.
-4. `docs/NN-<stage>/README.md` — спільні домовленості, карта кроків, межі між ними.
-5. Код кроку вже існує — точково (`Grep -n` → `Read` діапазону). Опис має відповідати коду, розбіжності — названі.
+1. `CLAUDE.md`: project principles.
+2. `ROADMAP.md`: the stage section. If there is a `docs/engineering/documentation.md` pipeline, also the intents
+   `F-NNN` and architecture (`K-NNN`, ADR) the track refers to: only the needed sections.
+3. Domain documentation in `docs/` and the step's code (entities, contracts), physically, not from memory.
+4. `docs/NN-<stage>/README.md`: shared agreements, step map, boundaries between steps.
+5. The step's code already exists: read selectively (`Grep -n` → `Read` of the range). The description must match the
+   code, discrepancies named.
 
-## 2. Куди писати
+## 2. Where to write
 
-`docs/NN-<stage>/MM-<step>.md`. Один крок — один файл. Файлів інших кроків не чіпай: суперечність із сусіднім — у
-«Відкриті питання».
+`docs/NN-<stage>/MM-<step>.md`. One step, one file. Do not touch files of other steps: a contradiction with a neighbor
+goes to «Відкриті питання».
 
-## 3. Структура документа (обов'язкова, саме в такому порядку)
+## 3. Document structure (mandatory, exactly in this order)
+
+The document is written in Ukrainian.
 
 ```markdown
 # Етап N, крок M. <Назва>
@@ -74,23 +79,23 @@ $ARGUMENTS
 Чого бракує в даних чи домені для цього кроку (або «немає»). Лише перелік: схему змінює окрема одиниця роботи.
 ```
 
-## 4. Правила письма
+## 4. Writing rules
 
-- Українською; ідентифікатори — як у коді.
-- Кожне число — з обґрунтуванням або позначкою «припущення». Не вигадуй точності, якої немає.
-- Спеціальний термін при першому вживанні поясни одним реченням.
-- Не вигадуй правил предметної області: чого людина ще не визначила — у «Відкриті питання».
-- Не дублюй сусідні кроки — посилайся на їхні файли.
-- Обсяг: 150–350 рядків. Більше — крок треба ділити.
-- Правила, формули й формати — проєктні рішення: до узгодження з людиною статус лишається «проєкт».
-- У клітинці таблиці `|` завжди як `\|`, і всередині `` `коду` `` теж. Порожній рядок перед таблицею; роздільник —
-  `| --- |`; заголовки без пропуску рівня; кожен блок коду закритий.
+- In Ukrainian; identifiers as in code.
+- Every number has a justification or is marked «припущення» (assumption). Do not invent precision that is not there.
+- Explain a special term in one sentence at first use.
+- Do not invent domain rules: what the user has not defined yet goes to «Відкриті питання».
+- Do not duplicate neighboring steps: link to their files.
+- Size: 150–350 lines. More: the step must be split.
+- Rules, formulas and formats are project decisions: until agreed with the user the status stays «проєкт».
+- In a table cell always write `|` as `\|`, inside `` `code` `` too. A blank line before a table; separator `| --- |`;
+  headings without skipping a level; every code block closed.
 
-## 5. Після написання
+## 5. After writing
 
-1. Перечитай документ очима читача: чи можна за ним пояснити процес без коду?
-2. Звір назви типів, полів, команд і параметрів із кодом (`Grep`).
-3. Додай рядок про файл у `README.md` каталогу етапу, якщо його там немає. Коли файлів кілька одразу, це робить головний
-   чат, щоб агенти не писали той самий файл.
-4. `python tools/check_markdown.py <файл>` — 0 знахідок. Знахідку виправ, а не пояснюй.
-5. У звіті: шлях, 3–5 головних рішень кроку, відкриті питання, прогалини схеми.
+1. Reread the document with a reader's eyes: can the process be explained from it without code?
+2. Check names of types, fields, commands and parameters against the code (`Grep`).
+3. Add a line about the file to the `README.md` of the stage folder if it is not there. When there are several files at
+   once, the main chat does it, so that agents do not write the same file.
+4. `python tools/check_markdown.py <file>`: 0 findings. Fix a finding, do not explain it.
+5. In the report: path, 3–5 main decisions of the step, open questions, schema gaps.

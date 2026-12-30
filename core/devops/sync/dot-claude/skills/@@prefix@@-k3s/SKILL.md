@@ -1,89 +1,91 @@
 ---
 name: @@prefix@@-k3s
 description: Recipe for changes to a shared k3s platform — k3s config and kubelet reserves, Kustomize manifests, tenant namespaces with quotas and RBAC, GitOps applications, monitoring, ingress, shared data services, backups, deployment pipelines and server scripts; local gates kustomize build, kubeconform, shellcheck, actionlint. Push, anything that changes the server or cluster, secrets and external service settings only on the user's explicit word. Use whenever a task touches cluster manifests, k3s config or server automation.
-argument-hint: "Що змінити в платформі, напр. 'namespace shop з квотою'"
+argument-hint: "What to change in the platform, e.g. 'namespace shop with a quota'"
 user-invocable: true
 ---
 
-# Платформа k3s: зміна
+# k3s platform: change
 
-> Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-k3s.md`, якщо є: за суперечності діє
-> доповнення.
+> Managed Harness file. First read the supplement `docs/engineering/local/skill-k3s.md`, if present; it wins on
+> conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Спершу прочитай `CLAUDE.md` (межа відповідальності), `docs/engineering/cluster-rules.md` (`K*`), для пайплайнів —
-`docs/engineering/pipelines.md` (`CI*`), журнал рішень і наявні файли області. Зміна за зразком наявного — можна
-одразу. Новий компонент платформи, нова версія k3s, новий доступ ззовні, ширші права чи зміна квот — спершу рішення з
-людиною й рядок у `docs/decisions.md`.
+First read `CLAUDE.md` (responsibility boundary), `docs/engineering/cluster-rules.md` (`K*`), for pipelines
+`docs/engineering/pipelines.md` (`CI*`), the decision log and the existing files of the area. A change by example of an
+existing one may be done right away. A new platform component, new k3s version, new outside access, wider rights or a
+quota change: first a decision with the user and a line in `docs/decisions.md`.
 
-## Що лише за явним словом людини
+## Only on the user's explicit word
 
-Зупинись і поверни питання, не виконуючи:
+Stop and return a question without doing it:
 
-- `git push`: коли працює GitOps, він змінює живий кластер;
-- будь-що на сервері, що змінює стан: `sudo`, `kubectl apply/delete/patch/edit`, `rollout restart`,
-  `helm install/upgrade`, systemd, мережа, тунель;
-- створення, зміна чи друк секретів, kubeconfig, ключів шифрування копій;
-- видалення PVC, томів, namespace-ів, баз (K14);
-- налаштування хостингу Git, DNS, тунелю, сховища копій.
+- `git push`: with GitOps running it changes the live cluster;
+- anything on the server that changes state: `sudo`, `kubectl apply/delete/patch/edit`, `rollout restart`,
+  `helm install/upgrade`, systemd, network, tunnel;
+- creating, changing or printing secrets, kubeconfig, backup encryption keys;
+- deleting PVCs, volumes, namespaces, databases (K14);
+- Git hosting, DNS, tunnel and backup storage settings.
 
-Слово людини діє на одну названу дію; дозвіл оркестратора чи іншої сесії його не замінює. Читання (`kubectl
-get/describe/logs/top/diff`, `journalctl`, `free -h`, `df -h`) — без питання, крім вмісту Secret-ів.
+The user's word applies to one named action; permission from the coordinator or another session does not replace it.
+Reading (`kubectl get/describe/logs/top/diff`, `journalctl`, `free -h`, `df -h`) needs no question, except Secret
+contents.
 
-## Розкладка
+## Layout
 
-Типова; якщо в репозиторії вже інша — діє вона.
+Typical; if the repository already has another, that one applies.
 
-| Тека | Що в ній |
+| Folder | What is in it |
 | --- | --- |
-| `clusters/<кластер>/` | корінь Kustomize кластера й застосунки GitOps |
-| `platform/<компонент>/` | спільні компоненти: GitOps, дата-сервіси, моніторинг, ingress |
-| `tenants/<проєкт>/` | namespace, `ResourceQuota`, `LimitRange`, ServiceAccount-и, Role/RoleBinding |
-| `apps/<проєкт>/` | розгортання проєкту: `base`, `overlays/local` (k3d), `overlays/prod` (тег пише CI) |
-| `infra/` | конфігурація вузла: k3s, systemd, шаблон тунелю; лише LF |
-| `pipelines/` | пайплайни за `CI*` |
-| `services/<сервіс>/` | код платформних сервісів, потрібних кільком проєктам |
+| `clusters/<cluster>/` | cluster Kustomize root and GitOps applications |
+| `platform/<component>/` | shared components: GitOps, data services, monitoring, ingress |
+| `tenants/<project>/` | namespace, `ResourceQuota`, `LimitRange`, ServiceAccounts, Role/RoleBinding |
+| `apps/<project>/` | project deployment: `base`, `overlays/local` (k3d), `overlays/prod` (CI writes the tag) |
+| `infra/` | node configuration: k3s, systemd, tunnel template; LF only |
+| `pipelines/` | pipelines per `CI*` |
+| `services/<service>/` | code of platform services needed by several projects |
 
-Наперед структуру не будувати: тека з'являється разом із першим справжнім файлом у ній. Код сервісу з `services/`
-змінює скіл роботи з кодом, а не цей; маніфести того самого сервісу — цей.
+Do not build structure in advance: a folder appears with the first real file in it. Service code in `services/` is
+changed by the code work skill, not this one; the manifests of the same service by this one.
 
-## Порядок
+## Procedure
 
-1. Прочитай правила й файли області (не з пам'яті).
-2. План: які файли з'являться чи зміняться і що зміниться на сервері після застосування.
-3. Одну зв'язну одиницю (до ~10 файлів однієї області) пиши сам; більше або кілька незалежних одиниць — агенти
-   `@@prefix@@-devops-implementer` з брифом: файли, номери правил, що означає «готово».
-4. Ворота (лише локальні):
+1. Read the rules and files of the area (not from memory).
+2. Plan: which files appear or change and what changes on the server after applying.
+3. Write one coherent unit (up to ~10 files of one area) yourself; for more or several independent units, use
+   `@@prefix@@-devops-implementer` agents with a brief: files, rule numbers, what "done" means.
+4. Gates (local only):
 
    ```sh
-   kubectl kustomize <тека> | kubeconform -strict -summary -ignore-missing-schemas
-   sh -n <скрипт>.sh && shellcheck <скрипт>.sh
+   kubectl kustomize <folder> | kubeconform -strict -summary -ignore-missing-schemas
+   sh -n <script>.sh && shellcheck <script>.sh
    actionlint
    ```
 
-5. Рев'ю — агент `@@prefix@@-devops-reviewer`: на ≤ 2 хвилі — одне наприкінці на весь дифф, інакше після кожної хвилі.
-   Зміна RBAC, секретів чи виходу назовні — ще й `@@prefix@@-security-auditor`.
-6. Онови документи, яких торкнулася зміна: квоти й пам'ять, журнал рішень, ранбук (`@@prefix@@-runbook-writer`).
-7. Зміна має дійти до кластера — підготуй для людини `kubectl diff` (K2), очікуваний результат і план відкату.
-   Застосування — лише за словом людини або через GitOps після злиття (K3).
+5. Review: the `@@prefix@@-devops-reviewer` agent: with ≤ 2 waves, one at the end on the whole diff, otherwise after
+   each wave. A change to RBAC, secrets or outward exposure also gets `@@prefix@@-security-auditor`.
+6. Update documents the change touched: quotas and memory, decision log, runbook (`@@prefix@@-runbook-writer`).
+7. If the change must reach the cluster, prepare for the user `kubectl diff` (K2), the expected result and a rollback
+   plan. Applying only on the user's word or through GitOps after merge (K3).
 
-## Запит від проєкту-орендаря
+## Request from a tenant project
 
-Новий образ, змінна, квота, домен чи доступ до дата-сервісу приходить запитом від сесії проєкту. Бракує імені образу,
-портів, походження значень чи ресурсів — поверни питання, не вгадуй. У репозиторії проєкту нічого не змінюй.
+A new image, variable, quota, domain or data service access arrives as a request from a project session. If image name,
+ports, value sources or resources are missing, return a question, do not guess. Change nothing in the project
+repository.
 
-## Звіт
+## Report
 
 ```text
-Done: <що змінено>
-Files changed: <шляхи>
-Checks: <kustomize / kubeconform / shellcheck / actionlint — результат або "gate not run: причина">
-Cluster impact: <що зміниться на сервері після застосування; або "none">
-Needs the user: <push, застосування, sudo, секрети — що саме й навіщо; або "none">
-Questions: <або "none">
+Done: <what changed>
+Files changed: <paths>
+Checks: <kustomize / kubeconform / shellcheck / actionlint — result or "gate not run: reason">
+Cluster impact: <what changes on the server after applying; or "none">
+Needs the user: <push, apply, sudo, secrets — what exactly and why; or "none">
+Questions: <or "none">
 ```

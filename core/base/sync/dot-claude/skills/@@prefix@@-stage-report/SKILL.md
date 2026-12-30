@@ -1,46 +1,50 @@
 ---
 name: @@prefix@@-stage-report
-description: Close a roadmap stage with documentation — check the stage result (and every parallel track, if any) against ROADMAP.md, refresh the per-step descriptions, write the short stage report docs/NN-<stage>.md (what was built, what was learned, numbers, deviations from the plan, readiness for the next stage) and update the "Поточний стан" section of CLAUDE.md. Use when a stage is finished or when asked for the status or readiness of a stage.
+description: Close a roadmap stage with documentation — check the stage result (and every parallel track, if any) against ROADMAP.md, refresh the per-step descriptions, write the short stage report docs/NN-<stage>.md (what was built, what was learned, numbers, deviations from the plan, readiness for the next stage) and update the "Current state" section of CLAUDE.md. Use when a stage is finished or when asked for the status or readiness of a stage.
 argument-hint: "Stage number, e.g. '2'"
 user-invocable: true
 ---
 
-# Звіт етапу
+# Stage report
 
-Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-stage-report.md`, якщо є: за суперечності
-діє воно.
+Managed Harness file. First read the supplement `docs/engineering/local/skill-stage-report.md`, if present; it wins on
+conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-## 1. Збери факти (фізично, не з пам'яті)
+## 1. Gather facts (physically, not from memory)
 
-1. `ROADMAP.md` — розділ етапу: пункти, «Результат», «Що вивчаємо»; якщо є треки — власники, входи, виходи, критерії
-   «готово».
-2. Код і артефакти етапу: `Glob` по відповідних теках, `git log --oneline` за період етапу (за треками, якщо вони є).
-3. Повні ворота: `sh tools/gates.sh --full`; результат — у звіт. Пропущене скриптом — «пропущено» з причиною, а не
-   «пройдено».
-4. Описи кроків `docs/NN-<stage>/*.md`, якщо є.
+1. `ROADMAP.md`: the stage section: items, «Результат», «Що вивчаємо»; if there are tracks: owners, inputs, outputs,
+   "done" criteria.
+2. Code and artifacts of the stage: `Glob` over the matching folders, `git log --oneline` for the stage period (by
+   tracks, if present).
+3. Full gates: `sh tools/gates.sh --full`; the result goes into the report. What the script skipped is «пропущено»
+   (SKIPPED) with a reason, not «пройдено» (passed).
+4. Step descriptions `docs/NN-<stage>/*.md`, if present.
 
-Збір фактів і чисел роздай (`Explore`, `model: sonnet`). Звірку з планом, висновки і «Готовність до етапу N+1» пиши сам: це L3 (O3).
+Delegate gathering of facts and numbers (`Explore`, `model: sonnet`). Comparison with the plan, conclusions and
+«Готовність до етапу N+1» write yourself: this is L3 (O3).
 
-## 2. Звір із планом
+## 2. Compare with the plan
 
-Таблиця «пункт ROADMAP → стан (зроблено / частково / ні) → доказ (файл, команда, число)». «Зроблено» без доказу не
-пишемо. Відхилення від плану — окремим списком із причиною.
+A table "ROADMAP item → state (done / partly / no) → evidence (file, command, number)". "Done" without evidence is not
+written. Deviations from the plan go in a separate list with a reason.
 
-Є паралельні треки — ще таблиця «трек → власник → стан → доказ → контракти (виконано / розходиться)». Чужий трек оцінюй
-лише за артефактами в репозиторії; бракує доказу — «стан невідомий, уточнити у власника».
+If there are parallel tracks, also a table "track → owner → state → evidence → contracts (fulfilled / diverging)".
+Judge another's track only by artifacts in the repository; no evidence: "state unknown, clarify with the owner".
 
-## 3. Онови описи кроків
+## 3. Update step descriptions
 
-Де код розійшовся з описом — скіл `@@prefix@@-describe-step` (статус «проєкт» → «реалізовано»). Кроки незалежні: можна
-роздати сабагентам, по одному на файл.
+Where code diverged from a description: the `@@prefix@@-describe-step` skill (status «проєкт» → «реалізовано»). Steps
+are independent: they can be given to subagents, one per file.
 
-## 4. Напиши звіт `docs/NN-<stage>.md`
+## 4. Write the report `docs/NN-<stage>.md`
+
+The report is written in Ukrainian.
 
 ```markdown
 # Етап N. <Назва> — звіт
@@ -54,17 +58,19 @@ $ARGUMENTS
 ## Готовність до етапу N+1 — що наступний етап отримує на вхід і чого йому ще бракує
 ```
 
-Обсяг — 1–2 сторінки. Звіт завжди окремий файл `docs/NN-<stage>.md`; описи, рішення й довідкові документи етапу — у теці
-`docs/NN-<stage>/`.
+Size: 1–2 pages. The report is always a separate file `docs/NN-<stage>.md`; descriptions, decisions and reference
+documents of the stage are in the folder `docs/NN-<stage>/`.
 
-## 5. Онови стан проєкту
+## 5. Update the project state
 
-- `CLAUDE.md`, «Поточний стан»: позначка етапу, 2–4 рядки про те, що є і чого ще немає. Подробиці — у звіті.
-- `ROADMAP.md`: познач виконане; виправ застарілі факти. Працює кілька людей — малим окремим комітом (O11).
-- `README.md`: нові команди запуску і що етап дав користувачеві (що запускати, що з'являється, як це читати).
+- `CLAUDE.md`, "Current state" («Поточний стан» in older files): stage mark, 2–4 lines on what exists and what does
+  not yet. Details are in the report.
+- `ROADMAP.md`: mark what is done; fix outdated facts. Several people work: as a small separate commit (O11).
+- `README.md`: new launch commands and what the stage gave the user (what to run, what appears, how to read it).
 
-Наприкінці — `python tools/check_markdown.py`, 0 знахідок.
+At the end: `python tools/check_markdown.py`, 0 findings.
 
-## 6. Звіт людині
+## 6. Report to the user
 
-Коротко: стан етапу одним реченням, стан треків (якщо є), що не зроблено, які рішення потрібні перед наступним етапом.
+Briefly: stage state in one sentence, track states (if any), what is not done, which decisions are needed before the
+next stage.

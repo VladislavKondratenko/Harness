@@ -1,6 +1,6 @@
 namespace CSharpStyleCheck.Checks.Names;
 
-/// <summary>Розбір PascalCase-назви на слова.</summary>
+/// <summary>Splitting a PascalCase name into words.</summary>
 internal static class NameWords
 {
     private const char WordSeparator = '_';

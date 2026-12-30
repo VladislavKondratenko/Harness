@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
-# Перевірка tools/rust-gates.sh з підставним docker: пропущений крок контейнера (код 4) записано у файл пропусків, а не
-# названо червоним. Заготовка Harness: файл належить проєктові, як і сам rust-gates.sh.
-# Запуск: sh tools/rust-gates-test.sh (@@PREFIX@@_TEST_SH=dash — іншим shell).
+# Test of tools/rust-gates.sh with a fake docker: a skipped container step (code 4) is recorded in the skip file, not
+# called red. Harness seed: the file belongs to the project, like rust-gates.sh itself.
+# Run: sh tools/rust-gates-test.sh (@@PREFIX@@_TEST_SH=dash — with another shell).
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,7 +19,7 @@ printf '#!/usr/bin/env sh\n[ "$1" != run ] || exit "$FAKE_RUN"\n' > "$work/bin/d
 chmod +x "$work/bin/docker"
 export @@PREFIX@@_SKIPPED_FILE="$work/skipped"
 
-# $1 — назва, $2 — код контейнера, $3 — очікуваний код воріт, $4 — скільки пропусків має бути записано
+# $1 — name, $2 — container code, $3 — expected gate code, $4 — how many skips must be recorded
 check() {
   code=0
   : > "$work/skipped"
@@ -28,14 +28,14 @@ check() {
   if [ "$code" -eq "$3" ] && [ "$count" = "$4" ]; then
     echo "ok   $1"
   else
-    echo "FAIL $1: код $code (очікувався $3), пропусків $count (очікувалось $4); вивід: $output"
+    echo "FAIL $1: code $code (expected $3), skips $count (expected $4); output: $output"
     failures=$((failures + 1))
   fi
 }
 
-check "усе зелене" 0 0 0
-check "щось пропущено" 4 0 1
-check "червоно" 1 1 0
-check "контейнер не запустився" 125 1 0
+check "all green" 0 0 0
+check "something skipped" 4 0 1
+check "red" 1 1 0
+check "container did not start" 125 1 0
 
 [ "$failures" -eq 0 ] || exit 1

@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CSharpStyleCheck.Checks.Arguments;
 
-/// <summary>Синтаксична класифікація виразів для S22: просте значення, одна дія чи більше.</summary>
+/// <summary>Syntactic classification of expressions for S22: a simple value, one action or more.</summary>
 internal static class ExpressionShape
 {
     private const string NameofKeyword = "nameof";

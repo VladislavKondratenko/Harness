@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
-# Керований файл Harness: у проєкті не правити.
-# Перевірка tools/check-mobile-push.sh і tools/mobile-gates.sh на тимчасовому репозиторії з підставними gradlew,
-# java і xcrun.
-# Запуск: sh tools/check-mobile-push-test.sh (@@PREFIX@@_TEST_SH=dash — іншим shell).
+# Managed Harness file: do not edit in the project.
+# Tests tools/check-mobile-push.sh and tools/mobile-gates.sh on a temporary repository with fake gradlew, java and
+# xcrun.
+# Run: sh tools/check-mobile-push-test.sh (@@PREFIX@@_TEST_SH=dash for another shell).
 set -eu
 
 SCRIPT="$(cd "$(dirname "$0")" && pwd)/check-mobile-push.sh"
@@ -38,7 +38,7 @@ other_api=$(commit other-api)
 echo api > openapi/@@prefix@@-api.json
 api=$(commit api)
 
-# $1 — назва, $2 — очікування (run|quiet), $3 — очікуваний код, $4 — локальний sha, $5 — віддалений sha
+# $1: name, $2: expectation (run|quiet), $3: expected code, $4: local sha, $5: remote sha
 check() {
   code=0
   output=$(printf 'refs/heads/x %s refs/heads/x %s\n' "$4" "$5" |
@@ -47,68 +47,68 @@ check() {
   if [ "$actual" = "$2" ] && [ "$code" -eq "$3" ]; then
     echo "ok   $1"
   else
-    echo "FAIL $1: очікувалось $2 і код $3, отримано $actual і код $code"
+    echo "FAIL $1: expected $2 and code $3, got $actual and code $code"
     failures=$((failures + 1))
   fi
 }
 
-check "мобільний змінено" run 0 "$mobile" "$web"
-check "змінено лише веб" quiet 0 "$web" "$base"
-check "змінено контракт API" run 0 "$api" "$other_api"
-check "змінено інший контракт" quiet 0 "$other_api" "$mobile"
-check "нова гілка з мобільним" run 0 "$mobile" "$ZERO"
-check "нова гілка без мобільного" quiet 0 "$web" "$ZERO"
-check "видалення гілки" quiet 0 "$ZERO" "$mobile"
+check "mobile changed" run 0 "$mobile" "$web"
+check "only web changed" quiet 0 "$web" "$base"
+check "API contract changed" run 0 "$api" "$other_api"
+check "another contract changed" quiet 0 "$other_api" "$mobile"
+check "new branch with mobile" run 0 "$mobile" "$ZERO"
+check "new branch without mobile" quiet 0 "$web" "$ZERO"
+check "branch deletion" quiet 0 "$ZERO" "$mobile"
 export FAKE_GRADLE=1
-check "червона перевірка зупиняє push" run 1 "$mobile" "$web"
+check "red check stops the push" run 1 "$mobile" "$web"
 export FAKE_GRADLE=0 FAKE_SDK=
-check "немає Android SDK" quiet 0 "$mobile" "$web"
+check "no Android SDK" quiet 0 "$mobile" "$web"
 export FAKE_SDK=/sdk FAKE_JAVA=1
-check "немає Java" quiet 0 "$mobile" "$web"
+check "no Java" quiet 0 "$mobile" "$web"
 
 export FAKE_JAVA=0
 
-# $1 — назва, $2 — очікуваний код, $3 — шаблон case для виводу tools/mobile-gates.sh
+# $1: name, $2: expected code, $3: case pattern for the output of tools/mobile-gates.sh
 check_gates() {
   code=0
   output=$(ANDROID_HOME="${FAKE_SDK-/sdk}" PATH="$work/bin:$PATH" "$RUN_SH" "$GATES" 2>&1) || code=$?
-  # shellcheck disable=SC2254 # шаблон навмисно без лапок
+  # shellcheck disable=SC2254 # the pattern is deliberately unquoted
   case $output in $3) matched=true ;; *) matched=false ;; esac
   if [ "$matched" = true ] && [ "$code" -eq "$2" ]; then
     echo "ok   $1"
   else
-    echo "FAIL $1: очікувався код $2, отримано $code і вивід: $output"
+    echo "FAIL $1: expected code $2, got $code and output: $output"
     failures=$((failures + 1))
   fi
 }
 
-# $1 — назва, $2 — скільки рядків має бути у файлі пропусків
+# $1: name, $2: how many lines the skip file must have
 check_skipped() {
   count=$(wc -l < "$@@PREFIX@@_SKIPPED_FILE" | tr -d ' ')
   if [ "$count" = "$2" ]; then
     echo "ok   $1"
   else
-    echo "FAIL $1: очікувалось рядків $2, отримано $count"
+    echo "FAIL $1: expected $2 lines, got $count"
     failures=$((failures + 1))
   fi
 }
 
 export @@PREFIX@@_SKIPPED_FILE="$work/skipped"
 : > "$work/skipped"
-check_gates "ворота без Xcode" 0 \
-  "*iOS ПРОПУЩЕНО*GRADLE --parallel --continue staticAnalysis jvmTest :androidApp:assembleDebug"
-check_skipped "без Xcode пропуск iOS записано" 1
+check_gates "gates without Xcode" 0 \
+  "*iOS tests SKIPPED*GRADLE --parallel --continue staticAnalysis jvmTest :androidApp:assembleDebug"
+check_skipped "without Xcode the iOS skip is recorded" 1
 : > "$work/skipped"
 export FAKE_XCODE=0
-check_gates "ворота з Xcode" 0 "*:androidApp:assembleDebug iosSimulatorArm64Test"
-check_skipped "з Xcode пропусків немає" 0
+check_gates "gates with Xcode" 0 "*:androidApp:assembleDebug iosSimulatorArm64Test"
+check_skipped "with Xcode nothing is skipped" 0
 unset @@PREFIX@@_SKIPPED_FILE
 export FAKE_SDK=
-check_gates "без SDK — код пропуску" 3 "*ПРОПУЩЕНО*"
+check_gates "no SDK: skip code" 3 "*SKIPPED*"
 echo sdk.dir=/sdk > mobile/local.properties
-check_gates "SDK з local.properties" 0 "*GRADLE*"
+check_gates "SDK from local.properties" 0 "*GRADLE*"
 rm mobile/local.properties
 export FAKE_SDK=/sdk FAKE_GRADLE=1
-check_gates "червоний gradle — код 1" 1 "*GRADLE*"
+check_gates "red gradle: code 1" 1 "*GRADLE*"
 
 [ "$failures" -eq 0 ] || exit 1

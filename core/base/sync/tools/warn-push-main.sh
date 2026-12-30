@@ -1,13 +1,13 @@
 #!/usr/bin/env sh
-# Попередження перед push у main (docs/engineering/git-workflow.md, G13). Керований файл Harness: у проєкті не правити.
-# Викликає git-хук .githooks/pre-push: аргументи — назва й адреса remote, stdin — рядки
-# «локальний-ref локальний-sha віддалений-ref віддалений-sha».
+# Warning before a push to main (docs/engineering/git-workflow.md, G13). Managed Harness file: do not edit in project.
+# Called by the git hook .githooks/pre-push: arguments — remote name and address, stdin — lines
+# "local-ref local-sha remote-ref remote-sha".
 #
-# Власник репозиторію (акаунт gh = власник в адресі remote) пушить без попередження. Інший чи невідомий акаунт бачить
-# попередження: у терміналі — з питанням, без термінала (IDE, агент) — лише текст, push іде далі. Це не заборона.
+# The repository owner (gh account = owner in the remote address) pushes without a warning. Another or unknown account
+# sees a warning: in a terminal with a question, without one (IDE, agent) just text, the push goes on. Not a ban.
 #
-# Що саме запускає push у main цього проєкту (розгортання, міграції, хвилини CI), проєкт пише по рядку в
-# docs/engineering/local/warn-push-main.txt; файлу немає — попередження загальне.
+# What exactly a push to main starts in this project (deployment, migrations, CI minutes), the project writes line by
+# line in docs/engineering/local/warn-push-main.txt; no file — the warning is generic.
 set -eu
 
 URL=${2:-}
@@ -19,7 +19,7 @@ while read -r _ _ remote_ref _; do
 done
 if [ "$pushes_main" = false ]; then exit 0; fi
 
-# Без питань і з межею часу: хук не має підвішувати push, коли немає входу в gh чи мережі.
+# No prompts and with a time limit: the hook must not hang the push when there is no gh login or network.
 gh_login() {
   if command -v timeout >/dev/null 2>&1; then
     GH_PROMPT_DISABLED=1 timeout 10 gh api user --jq .login
@@ -30,30 +30,30 @@ gh_login() {
 
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
-# Адреса https чи ssh: власник — перша частина шляху після github.com.
+# https or ssh address: the owner is the first part of the path after github.com.
 owner=$(printf '%s\n' "$URL" | sed -nE 's#^.*github\.com[:/]+([^/]+)/.*$#\1#p')
 account=$(gh_login) || account=""
 if [ -n "$account" ] && [ "$(lower "$account")" = "$(lower "$owner")" ]; then exit 0; fi
 
 {
   echo
-  echo "УВАГА: push у main від акаунта «${account:-невідомий}», а не власника репозиторію (${owner:-невідомий})."
+  echo "WARNING: push to main by account \"${account:-unknown}\", not the repository owner (${owner:-unknown})."
   if [ -f "$DETAILS" ]; then
     sed 's/^/  - /' "$DETAILS"
   else
-    echo "  - Може спрацювати CI чи розгортання; зміни одразу отримають усі."
+    echo "  - CI or a deployment may start; everyone gets the changes at once."
   fi
-  echo "  Рішення про push у main ухвалює людина (docs/engineering/git-workflow.md, G5, G12, G13)."
+  echo "  The user decides about a push to main (docs/engineering/git-workflow.md, G5, G12, G13)."
   echo
 } >&2
 
 if [ -t 2 ] && (: </dev/tty) 2>/dev/null; then
-  printf 'Продовжити push у main? [y/N] ' >&2
+  printf 'Continue the push to main? [y/N] ' >&2
   read -r answer </dev/tty || answer=""
   case $answer in
     y | Y | yes | т | Т | так | Так) ;;
     *)
-      echo "Push скасовано." >&2
+      echo "Push canceled." >&2
       exit 1
       ;;
   esac

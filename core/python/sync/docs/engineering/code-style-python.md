@@ -1,252 +1,256 @@
-# Стиль коду Python
+# Python code style
 
-> Керований файл Harness: у проєкті не правити. Доповнення проєкту — `docs/engineering/local/code-style-python.md`,
-> якщо є; за суперечності діє воно.
+> Managed Harness file: do not edit in the project. Project supplement: `docs/engineering/local/code-style-python.md`,
+> if present; it wins on conflict.
 
-Стек: Python 3.14, uv (середовище, залежності, `pyproject.toml` + `uv.lock`), ruff (лінтер і форматер),
-mypy `--strict`, pytest, pydantic на межах.
+Stack: Python 3.14, uv (environment, dependencies, `pyproject.toml` + `uv.lock`), ruff (linter and formatter),
+mypy `--strict`, pytest, pydantic at boundaries.
 
-Правила втілюють спільні принципи [code-principles.md](code-principles.md) (`C*`). Номери `P*` і `PT*` стабільні, на них
-посилаються рев'ю. Частину правил перевіряють ruff, mypy і `tools/check_python_style.py`, решту — рев'ю.
+The rules implement the shared principles [code-principles.md](code-principles.md) (`C*`). Numbers `P*` and `PT*` are
+stable: reviews refer to them. Some rules are checked by ruff, mypy and `tools/check_python_style.py`, the rest by
+review.
 
-Сила вимоги: **обов'язково** — порушення лише з винятком у звіті (причина, межа, умова зняття); решта — **за
-замовчуванням**: можна відступити з поясненням у звіті.
+Strength of a requirement: **mandatory** — breaking it needs an exception in the report (reason, boundary, removal
+condition); the rest is **by default**: you may deviate with an explanation in the report.
 
 ---
 
-## Простота
+## Simplicity
 
-- **P1. Найменше повне рішення (обов'язково).** KISS, YAGNI, DRY — без абстракцій «на виріст». Перед новим модулем,
-  класом, функцією чи залежністю — знайти наявне і його споживачів; розширити сумісне, а не завести паралельне.
-- **P2. Нічого зайвого (обов'язково).** Без обгорток, що лише перейменовують виклик, без захисних гілок під
-  неможливі збої, без мертвого коду, закоментованих шматків, `TODO` і рядків-розділювачів (C11). Композиція замість
-  наслідування; абстрактний базовий клас чи `Protocol` — лише коли реалізацій справді більше однієї або це межа (C15).
-  Класи — для моделей (P9) і там, де є стан; набір функцій у клас не загортається.
-- **P3. Межі зміни.** Зміна не виходить за погоджений обсяг; рефакторинг зберігає видиму поведінку.
+- **P1. Smallest complete solution (mandatory).** KISS, YAGNI, DRY — no abstractions "for later". Before a new module,
+  class, function or dependency, find the existing one and its consumers; extend a compatible one instead of adding a
+  parallel one.
+- **P2. Nothing extra (mandatory).** No wrappers that only rename a call, no defensive branches for impossible
+  failures, no dead code, commented-out pieces, `TODO` or separator lines (C11). Composition over inheritance; an
+  abstract base class or `Protocol` only when there really is more than one implementation or it is a boundary (C15).
+  Classes are for models (P9) and where there is state; a set of functions is not wrapped into a class.
+- **P3. Change boundaries.** A change stays within the agreed scope; refactoring keeps visible behavior.
 
-## Структура і розміщення
+## Structure and placement
 
-- **P4. Де живе Python.** Кожен компонент — окремий пакет у `py/<package>/` зі своїм `pyproject.toml` і `uv.lock`.
-  Назва — за предметом (`py/price_import`), а не за технологією (`py/ml`). Інше місце записує доповнення проєкту.
-  Теки створюються лише за потреби:
+- **P4. Where Python lives.** Each component is a separate package in `py/<package>/` with its own `pyproject.toml` and
+  `uv.lock`. Name it by subject (`py/price_import`), not by technology (`py/ml`). Another location is recorded in the
+  project supplement. Folders are created only when needed:
 
     ```text
     py/<package>/
-      pyproject.toml          # залежності, ruff, mypy, pytest — уся конфігурація тут
-      uv.lock                 # закомічений
+      pyproject.toml          # dependencies, ruff, mypy, pytest — all configuration is here
+      uv.lock                 # committed
       src/<package>/
-        __main__.py           # точка входу: конфігурація, логування, складання залежностей
-        config.py             # налаштування з середовища (P17)
-        domain/               # чисті моделі й правила предмета, без вводу-виводу
-        features/<slice>/     # вертикальні зрізи: одна тека — одна дія, назва за предметом
-      tests/                  # дзеркалить src/<package>/
+        __main__.py           # entry point: configuration, logging, wiring dependencies
+        config.py             # settings from the environment (P17)
+        domain/               # pure models and domain rules, no I/O
+        features/<slice>/     # vertical slices: one folder — one action, named by subject
+      tests/                  # mirrors src/<package>/
     ```
 
-    Загальних модулів `utils.py`, `helpers.py`, `common.py`, `types.py`, `constants.py` немає: функція, тип чи
-    константа живе поруч із власником або в модулі, названому за предметом (C16).
-- **P5. Напрям залежностей (обов'язково).** `domain/` не імпортує `features/`, HTTP, gRPC, БД, SDK моделей і
-  файлову систему (C13, C17). Зріз не імпортує іншого зрізу; спільне знання ні від кого з них не залежить. Циклів
-  імпорту немає. Імпорти — абсолютні від кореня пакета; `from ..`, `from .` та `import *` заборонено. Псевдоніми —
-  лише усталені (`np`, `pd`, `plt`).
-- **P6. Межа з рештою системи.** Пакет спілкується з іншими сервісами лише через описаний контракт (`.proto` чи
-  OpenAPI) — у чужу схему БД і файли не ходить. Згенерований код лежить окремо, у теці `generated/`, і вручну не
-  редагується; у `domain/` згенеровані типи не потрапляють (C14).
-- **P24. Один модуль — один предмет (обов'язково).** Ціль — до 300 рядків, понад 500 заборонено. Модуль понад
-  250 рядків, який ділиться на обчислення й запис (P26), одразу стає пакетом: модуль на підрозділ, спільне — у модулі з
-  назвою за предметом.
-- **P25. Сценарій окремо від логіки (обов'язково).** Модуль, який запускають, містить лише `main()` і виклик під
-  `if __name__ == "__main__":` — розбір аргументів, читання, виклик логіки, запис. Запуск — як модуля:
-  `uv run python -m reports.sales`; змінювати `sys.path` заборонено. Перший рядок документації каже, що сценарій робить,
-  як його запустити і що він пише. Сценарій-перевірка завершується ненульовим кодом, якщо щось не зійшлося.
+    No general modules `utils.py`, `helpers.py`, `common.py`, `types.py`, `constants.py`: a function, type or
+    constant lives next to its owner or in a module named by subject (C16).
+- **P5. Dependency direction (mandatory).** `domain/` does not import `features/`, HTTP, gRPC, DB, model SDKs or the
+  file system (C13, C17). A slice does not import another slice; shared knowledge depends on none of them. No import
+  cycles. Imports are absolute from the package root; `from ..`, `from .` and `import *` are forbidden. Only
+  established aliases (`np`, `pd`, `plt`).
+- **P6. Boundary with the rest of the system.** A package talks to other services only through a described contract
+  (`.proto` or OpenAPI) — it does not reach into another service's DB schema or files. Generated code lives separately,
+  in a `generated/` folder, and is not edited by hand; generated types do not get into `domain/` (C14).
+- **P24. One module — one subject (mandatory).** Target is up to 300 lines, over 500 is forbidden. A module over
+  250 lines that splits into computation and writing (P26) becomes a package right away: a module per part, shared code
+  in a module named by subject.
+- **P25. Script separate from logic (mandatory).** A module that is run contains only `main()` and the call under
+  `if __name__ == "__main__":` — parsing arguments, reading, calling the logic, writing. Run it as a module:
+  `uv run python -m reports.sales`; changing `sys.path` is forbidden. The first docstring line says what the script
+  does, how to run it and what it writes. A check script exits with a non-zero code if something does not match.
 
-## Типи
+## Types
 
-- **P7. Анотації скрізь (обов'язково).** Усі функції, методи й атрибути класів мають анотації типів, у тестах теж
-  (`-> None`); mypy `--strict` без помилок. Синтаксис сучасний: `list[int]`, `X | None`, `type Alias = ...`,
-  узагальнення `def f[T]()`; `typing.Optional`, `List`, `Dict` не використовуються.
-- **P8. Без обходу перевірки (обов'язково).** `Any` заборонено, крім межі з нетипізованою бібліотекою — там
-  одразу звуження і виняток у звіті. Без `cast()` для приховування помилки, без `# type: ignore` і `# noqa` без
-  коду правила й причини в тому самому коментарі.
-- **P9. Модель даних.** Внутрішні моделі — `@dataclass(frozen=True, slots=True)`; дані, що перетинають межу
-  (вхід API, відповідь моделі, файл, змінні середовища), — pydantic-моделі з валідацією (C14).
-  Неперевірений `dict` чи JSON далі межі не йде. Словник із рядковими ключами чи кортеж як модель предмета заборонено;
-  словник лишається для справжніх відображень «ключ → значення».
-- **P10. Без магічних значень.** Скінченні набори — `enum.StrEnum` / `enum.IntEnum` або `Literal`; числа й рядки,
-  що кодують правило предмета (поріг, мінімальний розмір групи), — іменовані константи `UPPER_SNAKE_CASE` у модулі
-  власника, з джерелом у коментарі (C7). Рядок, що трапляється в одному місці, лишається літералом. Взаємовиключні
-  стани — окремі типи й вичерпний `match` з `assert_never` у гілці за замовчуванням.
+- **P7. Annotations everywhere (mandatory).** All functions, methods and class attributes have type annotations, in
+  tests too (`-> None`); mypy `--strict` has no errors. Modern syntax: `list[int]`, `X | None`, `type Alias = ...`,
+  generics `def f[T]()`; `typing.Optional`, `List`, `Dict` are not used.
+- **P8. No bypassing checks (mandatory).** `Any` is forbidden except at the boundary with an untyped library — narrow
+  it right there and record the exception in the report. No `cast()` to hide an error, no `# type: ignore` or `# noqa`
+  without the rule code and the reason in the same comment.
+- **P9. Data model.** Internal models are `@dataclass(frozen=True, slots=True)`; data crossing a boundary (API input,
+  model response, file, environment variables) — pydantic models with validation (C14). An unvalidated `dict` or JSON
+  does not go past the boundary. A string-keyed dict or a tuple as a domain model is forbidden; a dict remains for real
+  "key → value" mappings.
+- **P10. No magic values.** Finite sets — `enum.StrEnum` / `enum.IntEnum` or `Literal`; numbers and strings that encode
+  a domain rule (threshold, minimum group size) — named `UPPER_SNAKE_CASE` constants in the owner's module, with the
+  source in a comment (C7). A string that occurs in one place stays a literal. Mutually exclusive states — separate
+  types and an exhaustive `match` with `assert_never` in the default branch.
 
-## Функції й класи
+## Functions and classes
 
-- **P11. Назви.** `snake_case` — функції, змінні, модулі; `PascalCase` — класи; `UPPER_SNAKE_CASE` — константи;
-  `_` на початку — приватне модуля чи класу; те, що імпортують сусідні модулі, пишеться без `_`. Назва — за предметом і
-  з одиницею виміру (`lead_days`, `total_minutes`), функція — з дієслова (C1): `compute_quantile`, а не `q`.
-  Двозначних скорочень і назв до двох літер немає: `order_rows`, а не `a` чи `tr`; `actual_minutes` і
-  `predicted_minutes`, а не `y` і `y_hat`. Назви `df` немає: таблиця названа за тим, що в рядках; функція, якій байдуже,
-  що за таблиця, приймає `table`. Винятки — індекс `i` у циклі до трьох рядків і змінна лямбди.
-- **P12. Малі функції (обов'язково).** Одна справа на одному рівні абстракції (C2, C3): ціль 25–30 рядків, понад 40
-  заборонено (рядок документації не рахується). Вкладеність не глибша за два рівні, ранній вихід. Не більше трьох
-  позиційних параметрів; більше — іменовані (`*`) або модель параметрів (C4). Булевих прапорців, що перемикають
-  поведінку, немає — це окремі функції.
-- **P13. Або змінює, або відповідає (C5).** Функція повертає значення або змінює стан. Значення за замовчуванням — лише
-  в іменованих параметрів і лише незмінні; `def f(x: list[int] = [])` заборонено (ruff `B006`).
-- **P14. Без глобального стану (обов'язково).** Немає змінюваних змінних рівня модуля, синглтонів і кешів на
-  модулі; залежності (клієнти, сховища, годинник, генератор випадкових чисел) передаються явно — параметром чи
-  конструктором — і складаються в точці входу (C15). Імпорт модуля не має побічних дій (мережа, файли, читання
-  середовища, друк).
-- **P15. Детермінованість (обов'язково).** Час — через переданий годинник (`Callable[[], datetime]`), не
-  `datetime.now()` усередині логіки; дати — з часовою зоною (`UTC`), наївні `datetime` заборонено. Випадковість —
-  через переданий `random.Random(seed)` чи `numpy.random.Generator`, не модульний `random` чи `np.random.seed` (C19);
-  seed — іменована константа.
-- **P16. Асинхронність.** Ввід-вивід у сервісі — `async` за замовчуванням, з тайм-аутами на кожен зовнішній виклик.
-  Блокувальний виклик в `async`-коді — лише через `asyncio.to_thread`. Задачі не губляться: `asyncio.TaskGroup`
-  замість «запусти й забудь».
-- **P26. Обчислення окремо від вводу-виводу (обов'язково).** Функція-обчислення приймає дані й повертає результат: не
-  читає файлів, не друкує, не малює, не змінює вхід. Те, від чого вона залежить (шлях, поріг), приходить параметром, а
-  не з глобальної змінної. Читання й запис — у точці входу або в модулях, названих за цим.
-- **P31. Логічні блоки.** Кілька рядків, що разом роблять одну дію (підготовка, перевірка, обчислення, `return`), стоять
-  поруч; між такими ділянками — один порожній рядок. Обидві крайності — порушення: суцільне тіло без розривів і
-  порожній рядок після кожного рядка.
-- **P32. В аргументі — не більше однієї дії (обов'язково).** Аргумент виклику — просте значення або **одна** дія над
-  простими значеннями. Мета — прибрати вкладеність, а не кожен вираз: зайва змінна доречна там, де її назва щось
-  пояснює.
-  - Просте значення — назва, константа, літерал, лямбда, доступ до атрибута чи колонки (`order.id`, `rows[TOTAL]`),
-    зокрема з арифметикою в індексі (`rows[index + 1]`).
-  - Одна дія — операція чи порівняння (`DATA_DIR / "orders.tsv"`, `count + 1`) або виклик із простими аргументами
+- **P11. Names.** `snake_case` — functions, variables, modules; `PascalCase` — classes; `UPPER_SNAKE_CASE` —
+  constants; a leading `_` — private to a module or class; what neighbouring modules import has no `_`. A name is by
+  subject and with the unit of measure (`lead_days`, `total_minutes`), a function name has a verb (C1):
+  `compute_quantile`, not `q`. No ambiguous abbreviations or names of up to two letters: `order_rows`, not `a` or `tr`;
+  `actual_minutes` and `predicted_minutes`, not `y` and `y_hat`. There is no `df` name: a table is named by what its
+  rows hold; a function that does not care which table it gets takes `table`. Exceptions: the index `i` in a loop of up
+  to three lines and a lambda variable.
+- **P12. Small functions (mandatory).** One job at one level of abstraction (C2, C3): target 25–30 lines, over 40 is
+  forbidden (the docstring does not count). Nesting no deeper than two levels, early return. No more than three
+  positional parameters; more — keyword-only (`*`) or a parameter model (C4). No boolean flags that switch behavior —
+  those are separate functions.
+- **P13. Either changes or answers (C5).** A function returns a value or changes state. Default values only for
+  keyword-only parameters and only immutable ones; `def f(x: list[int] = [])` is forbidden (ruff `B006`).
+- **P14. No global state (mandatory).** No mutable module-level variables, singletons or module caches; dependencies
+  (clients, storage, clock, random number generator) are passed explicitly — by parameter or constructor — and wired in
+  the entry point (C15). Importing a module has no side effects (network, files, reading the environment, printing).
+- **P15. Determinism (mandatory).** Time — through a passed clock (`Callable[[], datetime]`), not `datetime.now()`
+  inside the logic; dates have a time zone (`UTC`), naive `datetime` is forbidden. Randomness — through a passed
+  `random.Random(seed)` or `numpy.random.Generator`, not the module-level `random` or `np.random.seed` (C19); the seed
+  is a named constant.
+- **P16. Asynchrony.** I/O in a service is `async` by default, with timeouts on every external call. A blocking call in
+  `async` code only through `asyncio.to_thread`. Tasks do not get lost: `asyncio.TaskGroup` instead of fire and forget.
+- **P26. Computation separate from I/O (mandatory).** A computation function takes data and returns a result: it does
+  not read files, print, draw or change its input. What it depends on (path, threshold) comes as a parameter, not from
+  a global variable. Reading and writing happen in the entry point or in modules named for it.
+- **P31. Logical blocks.** A few lines that together perform one action (setup, check, computation, `return`) stay
+  together; one blank line between such sections. Both extremes are violations: a solid body with no breaks and a blank
+  line after every line.
+- **P32. No more than one action in an argument (mandatory).** A call argument is a simple value or **one** action on
+  simple values. The goal is to remove nesting, not every expression: an extra variable is right where its name
+  explains something.
+  - A simple value is a name, constant, literal, lambda, attribute or column access (`order.id`, `rows[TOTAL]`),
+    including arithmetic in an index (`rows[index + 1]`).
+  - One action is an operation or comparison (`DATA_DIR / "orders.tsv"`, `count + 1`) or a call with simple arguments
     (`len(rows)`, `rows[column].mean()`).
-  - Дві дії й більше — виклик у виклику з виразом, операція над результатом виклику, фільтр таблиці з умовою,
-    `and` / `or`, умовний вираз, comprehension — спершу йдуть у змінну з назвою за змістом.
-  - Те саме у f-рядках: `{len(rows)}` і `{ratio:.3f}` — так; `{len(rows) - skipped}` — спершу `checked_count`.
+  - Two actions or more — a call inside a call with an expression, an operation on a call result, a table filter with a
+    condition, `and` / `or`, a conditional expression, a comprehension — go into a variable named by meaning first.
+  - The same in f-strings: `{len(rows)}` and `{ratio:.3f}` are fine; `{len(rows) - skipped}` — first `checked_count`.
 
     ```python
-    # ні
+    # no
     mae(rows[TOTAL][mask & (rows[STORE] == 9)], model.predict(rows[features][mask]))
-    # так
+    # yes
     mae(actual_total, predicted_total)
     ```
 
-## Конфігурація, помилки, логи
+## Configuration, errors, logs
 
-- **P17. Конфігурація (обов'язково).** Налаштування — лише зі змінних середовища з префіксом `@@PREFIX@@_`
-  (`pydantic-settings`, `env_prefix="@@PREFIX@@_"`), читаються один раз у точці входу і передаються далі об'єктом.
-  Секрети (ключі моделей, рядки підключення) — лише з середовища, ніколи в коді, логах і тестових даних.
-- **P18. Помилки.** Неможливий стан — одразу виняток конкретного типу з повідомленням українською і значеннями, що
-  завадили (C8). Власні винятки предмета — від одного базового класу пакета. Без голого `except:` і
-  `except Exception: pass`; перехоплення — лише там, де є що зробити, з `raise ... from err`. Очікувана відмова предмета
-  — тип результату або власний виняток, не `None`. `assert` — лише в тестах.
-- **P19. Логування (обов'язково).** Структуровані логи (`structlog` або стандартний `logging` з JSON-форматером) з
-  ключами-полями, не f-рядками в тексті повідомлення. Без `print` у коді сервісу; сценарій командного рядка друкує лише
-  свій результат. У логах немає секретів, персональних даних і повних промптів. Рівень і формат — з конфігурації.
+- **P17. Configuration (mandatory).** Settings come only from environment variables with the `@@PREFIX@@_` prefix
+  (`pydantic-settings`, `env_prefix="@@PREFIX@@_"`), are read once in the entry point and passed on as an object.
+  Secrets (model keys, connection strings) only from the environment, never in code, logs or test data.
+- **P18. Errors.** An impossible state raises at once an exception of a specific type with a message in Ukrainian and
+  the values that got in the way (C8). Custom domain exceptions derive from one base class of the package. No bare
+  `except:` and `except Exception: pass`; catch only where there is something to do, with `raise ... from err`. An
+  expected domain refusal is a result type or a custom exception, not `None`. `assert` only in tests.
+- **P19. Logging (mandatory).** Structured logs (`structlog` or standard `logging` with a JSON formatter) with keyed
+  fields, not f-strings in the message text. No `print` in service code; a command-line script prints only its result.
+  Logs contain no secrets, personal data or full prompts. Level and format come from configuration.
 
-## Оформлення
+## Layout
 
-- **P20. Форматування — справа інструмента (C12).** ruff format, довжина рядка 120. Набір правил ruff задано в
-  `pyproject.toml` (щонайменше `E`, `F`, `W`, `I`, `B`, `UP`, `N`, `SIM`, `RUF`, `PL`, `ANN`, `S`, `DTZ`, `T20`,
-  `PTH`; для сценаріїв без `T20`); правила не вимикаються, щоб сховати дефект.
-- **P21. Коментарі й документація.** Код, ідентифікатори — англійською; коментарі й docstring — українською, лише
-  «чому», інваріант чи обмеження (C10). Docstring — для публічних функцій і класів модуля, одним реченням, якщо
-  назви недостатньо: що повертає, одиниці, що робить із пропусками.
-- **P22. Залежності (обов'язково).** Нова залежність — з обґрунтуванням, перевіркою підтримки й ліцензії, записаним
-  у звіті. Лише uv: `uv add` / `uv remove`, `uv.lock` закомічено; `pip install` і `requirements.txt` не
-  використовуються. Імпортується тільки те, що прямо записано в `pyproject.toml`, а не приїхало з іншим пакетом. Версія
-  Python закріплена там само (`requires-python = ">=3.14,<3.15"`).
-- **P23. Не використовується.** Правило про аргументи — P32.
-- **P30. Рядки й файли.** f-рядки замість `+` і `%`. Шляхи — `pathlib.Path`, не `os.path`, і не відносно поточного
-  каталогу. Файли відкриваються з явним `encoding="utf-8"`.
+- **P20. Formatting is the tool's job (C12).** ruff format, line length 120. The ruff rule set is defined in
+  `pyproject.toml` (at least `E`, `F`, `W`, `I`, `B`, `UP`, `N`, `SIM`, `RUF`, `PL`, `ANN`, `S`, `DTZ`, `T20`, `PTH`;
+  for scripts without `T20`); rules are not switched off to hide a defect.
+- **P21. Comments and documentation.** Code, identifiers, comments and docstrings are in English; comments say only
+  "why", an invariant or a limit (C10). Old Ukrainian comments are translated only when the code next to them changes.
+  A docstring is for public functions and classes of a module, one sentence, when the names are not enough: what it
+  returns, units, what it does with missing values.
+- **P22. Dependencies (mandatory).** A new dependency comes with a justification and a check of maintenance and
+  license, recorded in the report. Only uv: `uv add` / `uv remove`, `uv.lock` is committed; `pip install` and
+  `requirements.txt` are not used. Import only what is listed directly in `pyproject.toml`, not what arrived with
+  another package. The Python version is pinned there too (`requires-python = ">=3.14,<3.15"`).
+- **P23. Not used.** The rule about arguments is P32.
+- **P30. Strings and files.** f-strings instead of `+` and `%`. Paths are `pathlib.Path`, not `os.path`, and not
+  relative to the current directory. Files are opened with an explicit `encoding="utf-8"`.
 
-## Таблиці й числа
+## Tables and numbers
 
-Діють там, де код працює з pandas або схожою бібліотекою.
+Apply where the code works with pandas or a similar library.
 
-- **P27. Колонки не вгадуються.** Роль колонки (ознака, ціль, ключ) береться з одного опису даних, а не з шаблону назви
-  на кшталт `startswith("price_")`. Назва колонки, яку код згадує явно, — іменована константа модуля.
-- **P28. Перетворення читається кроками.** Ланцюжок методів — не довший за 4 ланки; далі — проміжна змінна з
-  назвою за змістом рядків (`paid_order_rows`, а не `df2`). Без `inplace=True` і без ланцюгового присвоєння:
-  запис — через `.loc` або `assign`. Цикл по рядках (`iterrows`, `apply(axis=1)`) — лише з коментарем, чому
-  не можна векторно.
-- **P29. Пропуски й порядок — явно.** Функція каже, що робить із `NaN`: помилка або явне відкидання з
-  підрахунком, ніколи мовчки. У `groupby` явно задано `dropna` і `sort`; перед записом і перед вибором
-  «першого» рядка — явне сортування за ключем.
+- **P27. Columns are not guessed.** The role of a column (feature, target, key) comes from one data description, not
+  from a name pattern like `startswith("price_")`. A column name the code mentions explicitly is a named module
+  constant.
+- **P28. A transformation reads in steps.** A method chain is no longer than 4 links; beyond that, an intermediate
+  variable named by what its rows hold (`paid_order_rows`, not `df2`). No `inplace=True` and no chained assignment:
+  write through `.loc` or `assign`. A loop over rows (`iterrows`, `apply(axis=1)`) only with a comment explaining why
+  it cannot be vectorized.
+- **P29. Missing values and order are explicit.** A function says what it does with `NaN`: an error or an explicit
+  drop with a count, never silently. `groupby` sets `dropna` and `sort` explicitly; before writing and before picking
+  the "first" row, sort explicitly by key.
 
-## Навчання й оцінювання моделей
+## Model training and evaluation
 
-Діють там, де проєкт навчає чи порівнює моделі.
+Apply where the project trains or compares models.
 
-- **P33. Відтворюваний результат (обов'язково).** Повторний запуск сценарію дає ті самі файли `.md`, `.json`, `.tsv` до
-  байта: фіксований формат чисел, сортовані ключі, жодної дати запуску в тексті.
-- **P34. Час і розбиття (обов'язково).** Усе, що підбирається (коефіцієнт, медіана групи, модель), підбирається лише на
-  train; valid — для вибору, test — лише для підсумкового числа. Функція отримує набори окремими параметрами, а не
-  ділить таблицю сама. Статистика «з минулого» рахується за моментом, коли значення стало відомим, а не за
-  моментом події.
-- **P35. Еталон окремо (обов'язково).** Правильні відповіді, яких модель у житті не бачить, лежать окремо, і читають їх
-  лише модулі перевірки. Ознаки, прості моделі для порівняння й навчання їх не імпортують і не читають.
+- **P33. Reproducible result (mandatory).** A rerun of a script produces the same `.md`, `.json`, `.tsv` files byte for
+  byte: fixed number format, sorted keys, no run date in the text.
+- **P34. Time and splits (mandatory).** Everything that is fitted (coefficient, group median, model) is fitted only on
+  train; valid is for selection, test only for the final number. A function takes the sets as separate parameters
+  rather than splitting the table itself. Statistics "from the past" are computed by the moment a value became known,
+  not by the moment of the event.
+- **P35. Ground truth apart (mandatory).** Correct answers the model never sees in real life live separately, and only
+  the evaluation modules read them. Features, baseline models and training neither import nor read them.
 
-## Тести
+## Tests
 
-- **PT1. Покриття за ризиком (обов'язково).** Нова поведінка і виправлення мають тести pytest (C21); для дефекту —
-  тест, що його відтворює. `domain/` покрито модульними тестами повністю.
-- **PT2. Розміщення й назви.** `tests/` пакета дзеркалить теки коду, файл — `test_<модуль>.py`.
-  Назва — `test_<дія>_when_<умова>`; повний сценарій — docstring українською.
-- **PT3. Підготовка / дія / перевірка** — окремими блоками через порожній рядок, без коментарів-міток. Очікуване, що не
-  залежить від результату, — у підготовці; обчислене з результату — окремим абзацом перед перевіркою. Один тест — один
-  сценарій; варіанти даних — `pytest.mark.parametrize` з `ids`. У модулі спершу тести, потім помічники.
-- **PT4. Детермінованість (обов'язково).** Фіксовані дані, керований годинник і генератор із сідом. Мережа, моделі
-  AI і сторонні API — лише заглушки (фейкові реалізації залежностей, `respx` / `pytest-httpx` для HTTP); тести не
-  ходять до живого сервісу й не витрачають токени.
-- **PT5. Інфраструктура в Docker.** Тест, що потребує БД чи іншого сервісу, піднімає його в Docker
-  (`testcontainers`) і пропускається з причиною, що каже, що зробити; `@@PREFIX@@_REQUIRE_SERVICE_TESTS=1` перетворює
-  такий пропуск на помилку.
-- **PT6. Фікстури.** Спільні фікстури — у `conftest.py` найближчої теки; без `autouse`, що мовчки змінює
-  середовище. `monkeypatch` — лише для меж (середовище, годинник), не для підміни самої поведінки, що перевіряється.
-- **PT7. Чесність тестів (обов'язково).** Не послаблювати перевірки, не видаляти червоні тести, не ставити
-  `skip`/`xfail` без причини й умови зняття. Тести підкоряються всім правилам `P*`.
-- **PT8. Малі таблиці.** Логіка перевіряється на малих таблицях, зібраних у тесті, з результатом, порахованим
-  вручну. Тести, що читають справжні набори даних, мають позначку `@pytest.mark.dataset` і запускаються окремо.
-- **PT9. Дробові числа** порівнюються через `pytest.approx` з явним допуском.
+- **PT1. Coverage by risk (mandatory).** New behavior and fixes have pytest tests (C21); a defect gets a test that
+  reproduces it. `domain/` is fully covered by unit tests.
+- **PT2. Placement and names.** A package's `tests/` mirrors the code folders, the file is `test_<module>.py`.
+  The name is `test_<action>_when_<condition>`; the full scenario is a docstring in English.
+- **PT3. Arrange / act / assert** — separate blocks divided by a blank line, without label comments. An expected value
+  that does not depend on the result goes in arrange; one computed from the result goes in its own paragraph before the
+  assert. One test — one scenario; data variants — `pytest.mark.parametrize` with `ids`. In a module tests come first,
+  then helpers.
+- **PT4. Determinism (mandatory).** Fixed data, a controlled clock and a seeded generator. Network, AI models and
+  third-party APIs are stubs only (fake implementations of dependencies, `respx` / `pytest-httpx` for HTTP); tests do
+  not reach a live service or spend tokens.
+- **PT5. Infrastructure in Docker.** A test that needs a DB or another service starts it in Docker (`testcontainers`)
+  and is skipped with a reason that says what to do; `@@PREFIX@@_REQUIRE_SERVICE_TESTS=1` turns such a skip into an
+  error.
+- **PT6. Fixtures.** Shared fixtures go in the nearest folder's `conftest.py`; no `autouse` that silently changes the
+  environment. `monkeypatch` only for boundaries (environment, clock), not to replace the very behavior under test.
+- **PT7. Honest tests (mandatory).** Do not weaken assertions, delete red tests, or add `skip`/`xfail` without a
+  reason and a removal condition. Tests obey all `P*` rules.
+- **PT8. Small tables.** Logic is checked on small tables built in the test, with a result computed by hand. Tests that
+  read real datasets are marked `@pytest.mark.dataset` and run separately.
+- **PT9. Floating-point numbers** are compared with `pytest.approx` and an explicit tolerance.
 
-## Ворота якості (обов'язкові перед «готово»)
+## Quality gates (mandatory before "done")
 
-Усі пакети разом — `sh tools/python-gates.sh` з кореня; один — `sh tools/python-gates.sh <тека пакета>`. Кроки в теці
-пакета:
+All packages at once — `sh tools/python-gates.sh` from the root; one — `sh tools/python-gates.sh <package folder>`.
+Steps in the package folder:
 
-1. `uv sync --locked` — середовище відповідає `uv.lock`.
-2. `uv run ruff format --check .` — форматер, перевірка без змін.
-3. `uv run ruff check .` — лінтер, без зауважень.
-4. `python tools/check_python_style.py --summary` — те, чого ruff не знає: P7, P11, P12, P24, P25, P32, C1, а з P5 —
-   лише `import *`. Напрям залежностей, цикли й `from .` (P5) перевіряє рев'ю.
-5. `uv run mypy` — `--strict` і `files` задано в `[tool.mypy]`; без цього розділу скрипт каже «ПРОПУЩЕНО».
-6. `uv run pytest` — зелені, разом із тестами в Docker (`@@PREFIX@@_REQUIRE_SERVICE_TESTS=1`).
-7. Рев'ю — без порушень `C*` / `P*` / `PT*` у зміненому коді; diff без сторонніх змін і мертвого коду.
+1. `uv sync --locked` — the environment matches `uv.lock`.
+2. `uv run ruff format --check .` — formatter, check without changes.
+3. `uv run ruff check .` — linter, no findings.
+4. `python tools/check_python_style.py --summary` — what ruff does not know: P7, P11, P12, P24, P25, P32, C1, and of P5
+   only `import *`. Dependency direction, cycles and `from .` (P5) are checked by review.
+5. `uv run mypy` — `--strict` and `files` are set in `[tool.mypy]`; without that section the script says "SKIPPED".
+6. `uv run pytest` — green, including the tests in Docker (`@@PREFIX@@_REQUIRE_SERVICE_TESTS=1`).
+7. Review — no violations of `C*` / `P*` / `PT*` in the changed code; diff without unrelated changes or dead code.
 
-Ворота, що не запускалися або впали, не називаються пройденими: звіт містить команди, результат, блокери й залишкові
-ризики. Кроки 1–6 повторює CI.
+Gates that did not run or failed are not called passed: the report holds the commands, the result, blockers and
+remaining risks. CI repeats steps 1–6.
 
-**Чому mypy, а не pyright.** mypy — чистий Python-пакет, ставиться тим самим `uv sync` і не тягне Node.js у
-середовище; має плагін pydantic (`pydantic.mypy`), що перевіряє конструктори моделей на межах (P9). pyright швидший і
-точніший у виведенні, але його PyPI-обгортка завантажує Node під час першого запуску.
+**Why mypy and not pyright.** mypy is a pure Python package, installs with the same `uv sync` and does not pull Node.js
+into the environment; it has a pydantic plugin (`pydantic.mypy`) that checks model constructors at boundaries (P9).
+pyright is faster and more precise at inference, but its PyPI wrapper downloads Node on first run.
 
-## Робота агентів
+## Agent work
 
-Виконавець — агент `@@prefix@@-python-implementer`. Конфлікт запиту з обов'язковим правилом — назвати й отримати рішення
-людини до реалізації цієї частини. Наявне порушення — борг, а не прецедент.
+The implementer is the agent `@@prefix@@-python-implementer`. If a request conflicts with a mandatory rule, name it and
+get the user's decision before implementing that part. An existing violation is debt, not a precedent.
 
-## Як принципи втілено в Python
+## How the principles map to Python
 
-| Принцип | Python |
+| Principle | Python |
 | --- | --- |
-| C1 назви | P11 |
-| C2, C3, C4 одна відповідальність, малі одиниці, параметри | P12, P24, P32 |
-| C5 змінює або відповідає | P13 |
-| C6 явне | P7, P8, P17, P29 |
-| C7 без магічних значень | P10 |
-| C8 помилки | P18 |
-| C9 одне джерело правди | P1, P17, P27 |
-| C10 коментарі | P21 |
-| C11 нічого зайвого | P2 |
-| C12 форматування | P20 |
-| C13, C17 залежності всередину, чисте ядро | P4, P5, P26 |
-| C14, C15 межі й абстракції | P6, P9, P14 |
-| C16 структура за предметом | P4 |
-| C19 детермінованість | P15, P33, PT4 |
-| C21 тести | PT1–PT9 |
-| C22 ворота | «Ворота якості» |
+| C1 names | P11 |
+| C2, C3, C4 one responsibility, small units, parameters | P12, P24, P32 |
+| C5 changes or answers | P13 |
+| C6 explicit | P7, P8, P17, P29 |
+| C7 no magic values | P10 |
+| C8 errors | P18 |
+| C9 single source of truth | P1, P17, P27 |
+| C10 comments | P21 |
+| C11 nothing extra | P2 |
+| C12 formatting | P20 |
+| C13, C17 dependencies inward, pure core | P4, P5, P26 |
+| C14, C15 boundaries and abstractions | P6, P9, P14 |
+| C16 structure by subject | P4 |
+| C19 determinism | P15, P33, PT4 |
+| C21 tests | PT1–PT9 |
+| C22 gates | "Quality gates" |

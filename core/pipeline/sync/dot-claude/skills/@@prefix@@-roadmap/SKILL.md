@@ -1,34 +1,39 @@
 ---
 name: @@prefix@@-roadmap
 description: Plan or revise the roadmap — split agreed intents and the architecture into stages, and every stage into parallel tracks with one owner each, explicit inputs (F-NNN, K-NNN), outputs, contract-first dependencies and a definition of done, so tracks can be executed at the same time by different people or subsessions. Third stage of the documentation pipeline. Writes ROADMAP.md and docs/NN-<stage>/README.md. Use when forecasting the roadmap, adding a stage, or re-planning after a change.
-argument-hint: "Що плануємо, напр. 'перша версія за F-001..F-006' або 'перепланувати етап 2'"
+argument-hint: "What we plan, e.g. 'перша версія за F-001..F-006' or 'перепланувати етап 2'"
 user-invocable: true
 ---
 
-# План (етап 3 конвеєра)
+# Plan (pipeline stage 3)
 
-Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-roadmap.md`, якщо є: за суперечності діє воно.
+Managed Harness file. First read the supplement `docs/engineering/local/skill-roadmap.md`, if present; it wins on
+conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Правила — `docs/engineering/documentation.md` (`DOC1`, `DOC6`) і `docs/engineering/orchestration.md` (`O11`). Вхід —
-наміри `в архітектурі` і документи `docs/architecture/` (контракти `K-NNN`, трасування).
+Rules: `docs/engineering/documentation.md` (`DOC1`, `DOC6`) and `docs/engineering/orchestration.md` (`O11`). Input:
+intents `в архітектурі` and documents in `docs/architecture/` (contracts `K-NNN`, traceability).
 
-## 1. Принципи плану
+## 1. Plan principles
 
-- **Етап** дає результат, який можна показати користувачеві (вертикальний зріз), а не шар коду.
-- **Трек** — незалежна частина етапу з одним власником; виконує її власник своїм головним чатом.
-- **Контракт першим.** Трек B споживає те, що робить трек A (API, схема, токени дизайну, макет), — перший крок етапу
-  фіксує контракт `K-NNN` окремою малою зміною, погодженою обома. Далі A і B йдуть паралельно, B — проти моку.
-- Треки одного етапу не пишуть ті самі файли (таблиця «Файли й теки» обов'язкова).
-- Дизайн випереджає реалізацію екрана на крок: макет етапу N може йти разом із сервером етапу N і клієнтом етапу N−1.
-- Етап — до 2–3 тижнів роботи; трек — одна гілка.
+- A **stage** gives a result that can be shown to the end user (a vertical slice), not a layer of code.
+- A **track** is an independent part of a stage with one owner; the owner carries it out with their main chat.
+- **Contract first.** If track B consumes what track A makes (API, schema, design tokens, mockup), the first step of the
+  stage fixes a contract `K-NNN` as a separate small change agreed by both. Then A and B run in parallel, B against a
+  mock.
+- Tracks of one stage do not write the same files (the «Файли й теки» table is mandatory).
+- Design runs one step ahead of screen implementation: the mockup of stage N may go together with the server of stage N
+  and the client of stage N−1.
+- A stage is up to 2–3 weeks of work; a track is one branch.
 
-## 2. Формат `ROADMAP.md`
+## 2. `ROADMAP.md` format
+
+The document is written in Ukrainian.
 
 ```markdown
 # ROADMAP
@@ -36,41 +41,42 @@ $ARGUMENTS
 > Останнє оновлення: РРРР-ММ-ДД. Конвеєр: docs/engineering/documentation.md.
 
 ## Огляд
-Таблиця: етап | мета | фічі F-… | статус.
+Table: етап | мета | фічі F-… | статус.
 
 ## Етап N. <Назва>
-**Мета:** що користувач отримає.
+**Мета:** what the end user will get.
 **Фічі:** F-…  **Архітектура:** ADR-…, K-…
-**Що вивчаємо:** гіпотези етапу.
+**Що вивчаємо:** the stage's hypotheses.
 
 ### Контракти етапу
-Таблиця: K-NNN | що | власник | споживачі | готовність.
+Table: K-NNN | що | власник | споживачі | готовність.
 
 ### Треки
-Таблиця: S<N>.<T> | назва | власник | вхід | вихід | залежить від (лише K-…) | статус.
+Table: S<N>.<T> | назва | власник | вхід | вихід | залежить від (only K-…) | статус.
 
 ### Файли й теки
-Таблиця: трек | теки й файли, які він пише.
+Table: трек | the folders and files it writes.
 
 ### Готово, коли
-Перелік перевірюваних критеріїв етапу.
+List of verifiable criteria of the stage.
 ```
 
-## 3. Тека етапу `docs/NN-<stage>/README.md`
+## 3. Stage folder `docs/NN-<stage>/README.md`
 
-Карта кроків кожного треку: крок → файл опису (`MM-<step>.md`, скіл `@@prefix@@-describe-step`) → власник → статус.
-Поруч — спільні домовленості етапу й рішення `00-decisions.md`.
+A map of each track's steps: step → description file (`MM-<step>.md`, skill `@@prefix@@-describe-step`) → owner →
+status. Next to it: the stage's shared agreements and decisions `00-decisions.md`. The documents are written in
+Ukrainian.
 
-## 4. Агент `@@prefix@@-roadmap-writer`
+## 4. `@@prefix@@-roadmap-writer` agent
 
-Один агент пише `ROADMAP.md` (або розділ одного етапу) і `docs/NN-<stage>/README.md` нового етапу. Постановка: обсяг
-`F-NNN`, документи архітектури, хто що бере (якщо вже сказано), відомі обмеження часу.
+One agent writes `ROADMAP.md` (or the section of one stage) and `docs/NN-<stage>/README.md` of the new stage. Brief:
+`F-NNN` scope, architecture documents, who takes what (if already said), known time limits.
 
-## 5. Після агента (головний чат)
+## 5. After the agent (main chat)
 
-1. Перевірити паралельність: для кожної пари треків етапу немає спільних файлів, залежність лише через `K-NNN`, контракт
-   стоїть першим.
-2. Розподіл треків — пропозиція: погоджує власник продукту, а кожен учасник — свої треки.
-3. Наміри в обсязі — статус `в плані`.
-4. `python tools/check_markdown.py ROADMAP.md docs` — 0 знахідок.
-5. Людині: таблиця етапів і треків з власниками; які контракти погодити першими.
+1. Check parallelism: for each pair of tracks in a stage there are no shared files, the dependency is only through
+   `K-NNN`, the contract comes first.
+2. The distribution of tracks is a proposal: the product owner approves, and each participant their own tracks.
+3. Intents in scope: status `в плані`.
+4. `python tools/check_markdown.py ROADMAP.md docs`: 0 findings.
+5. To the user: a table of stages and tracks with owners; which contracts to agree first.

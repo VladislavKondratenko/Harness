@@ -3,39 +3,41 @@ name: harness-collect
 description: Collect new harness edits (rules, skills, agents, check tools) made inside connected projects, merge them into core/ without any project-specific or private content, and resolve files that sync skipped. Use when the user says "збери правки", "підтягни зміни з проєктів", "що нового в проєктах", or when harness status shows modified or diverged files.
 ---
 
-# Зібрати правки з проєктів
+# Collect edits from the projects
 
-Проєкти тут лише читаємо. Гілки в них не перемикай: у теці може працювати інша сесія.
+Here the projects are only read. Never switch their branches: another session may be working in the folder.
 
-## 1. Що нового
+## 1. What is new
 
 ```sh
-git -C <тека> fetch origin        # для source виду origin/…
-python tools/harness.py news [проєкт…]
+git -C <folder> fetch origin        # for a source like origin/…
+python tools/harness.py news [project…]
 python tools/harness.py status -v
 ```
 
-`news` — коміти в harness після `collected`. `modified` у `status` — керований файл правили в проєкті. Дивись ще гілки, про які згадала
-людина: `git -C <тека> show <гілка>:<файл>`.
+`news` lists commits to the harness after `collected`. `modified` in `status` means a managed file was edited in the project.
+Also look at branches the user mentioned: `git -C <folder> show <branch>:<file>`.
 
-## 2. Куди кожну правку
+## 2. Where each edit goes
 
-| Правка | Куди |
+| Edit | Where |
 | --- | --- |
-| корисна будь-якому проєктові зі стеком | ядро, скіл `harness-build` |
-| про домен, сервіс, рішення одного проєкту | лишити там, у `docs/engineering/local/` |
-| суміш | загальну частину — в ядро, решту — в `local/` |
-| два проєкти правили те саме по-різному | новіша й загальніша; неочевидно — питання людині з двома варіантами |
+| useful for any project with this stack | the core, skill `harness-build` |
+| about one project's domain, service or decision | stays there, in `docs/engineering/local/` |
+| a mix | the general part into the core, the rest into `local/` |
+| two projects changed the same thing differently | the newer and more general one; not obvious — ask the user with both options |
 
-Переносячи: прибери назви, сутності й номери рішень, приклад перепиши на магазин, номер правила збережи. Нове правило дістає
-наступний вільний номер ядра; проєкт, де воно мало інший номер, оновлять під час синхронізації — запиши відповідність у `private/`.
+When moving: remove names, entities and decision numbers, rewrite the example to the shop, keep the rule number, write it in
+English. A new rule gets the next free core number; a project where it had another number is updated during the sync — write the
+mapping to `private/`.
 
-До ~10 файлів — зведи сам. Більше — `harness-merger`, по одному на область (модуль чи два): у постановці його файли, джерела,
-пріоритети людини, файл звіту `private/merge/<область>.md`. Стики між областями після них звіряє `harness-auditor`.
+Up to ~10 files — merge them yourself. More — `harness-merger`, one per area (a module or two): the brief names its files,
+sources, the user's priorities and the report file `private/merge/<area>.md`. Afterwards `harness-auditor` checks the seams
+between areas.
 
-## 3. Завершення
+## 3. Finish
 
-1. Ворота з `CLAUDE.md`, диф перечитати очима на приватне.
-2. Рішення щодо розбіжностей — рядком `H*` у `docs/decisions.md`, без назв проєктів.
-3. `collected` у реєстрі — на коміт, до якого зібрано.
-4. Людині: що взято, що лишилося в проєктах, які потрібні рішення. Далі — `harness-sync`.
+1. The gates from `CLAUDE.md`; reread the diff yourself for private content.
+2. Decisions on differences — a line `H*` in `docs/decisions.md`, without project names.
+3. `collected` in the registry — the commit up to which edits are collected.
+4. To the user: what was taken, what stayed in the projects, which decisions are needed. Next — `harness-sync`.

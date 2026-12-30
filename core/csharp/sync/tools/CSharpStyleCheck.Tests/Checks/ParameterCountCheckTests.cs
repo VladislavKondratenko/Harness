@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class ParameterCountCheckTests
 {
-    [Theory(DisplayName = "Понад 3 параметри в методу — знахідка; конструктори не рахуються")]
+    [Theory(DisplayName = "More than 3 parameters in a method is a finding; constructors do not count")]
     [InlineData("void Run(int a, int b, int c) { }", "")]
     [InlineData("void Run(int a, int b, int c, CancellationToken token) { }", "S13:1")]
     [InlineData("Sample(int a, int b, int c, int d, int e) { }", "")]
@@ -19,7 +19,7 @@ public sealed class ParameterCountCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Fact(DisplayName = "Оголошення [DllImport] рахуються як звичайні методи: винятку для нативного ABI більше немає (етап 8.5)")]
+    [Fact(DisplayName = "[DllImport] declarations count as ordinary methods: the native ABI exception is gone (stage 8.5)")]
     public void Check_ReportsForeignAbiDeclarations()
     {
         const string members = "[DllImport(\"lib\")] static extern bool Calc(int a, int b, int c, int d);";
@@ -30,7 +30,7 @@ public sealed class ParameterCountCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Theory(DisplayName = "Реалізація методу фреймворку з понад 3 параметрами не ловиться, інший метод того типу — ловиться")]
+    [Theory(DisplayName = "A framework method with over 3 parameters is not caught, another method of the type is")]
     [InlineData("class Logger : ILogger { public void Log<T>(int a, int b, T c, Exception? d, Func<T, string> e) { } }", "")]
     [InlineData("class Logger : ILogger { void ILogger.Log<T>(int a, int b, T c, Exception? d, Func<T, string> e) { } }", "")]
     [InlineData("class Logger : ILogger { public void Write(int a, int b, int c, int d) { } }", "S13:1")]
@@ -43,7 +43,7 @@ public sealed class ParameterCountCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Theory(DisplayName = "Перевизначення (override) методу базового класу з понад 3 параметрами не ловиться, звичайний метод — ловиться")]
+    [Theory(DisplayName = "An override of a base class method with more than 3 parameters is not caught, an ordinary method is")]
     [InlineData("class Invoker : CallInvoker { public override void Call(int a, int b, int c, int d) { } }", "")]
     [InlineData("class Invoker : CallInvoker { public void Call(int a, int b, int c, int d) { } }", "S13:1")]
     [InlineData("class Invoker : CallInvoker { public new void Call(int a, int b, int c, int d) { } }", "S13:1")]
@@ -54,7 +54,7 @@ public sealed class ParameterCountCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Fact(DisplayName = "Знахідка стоїть на рядку назви методу, коли сигнатура багаторядкова")]
+    [Fact(DisplayName = "The finding is on the method name line when the signature spans lines")]
     public void Check_ReportsLineOfMethodName()
     {
         string members = """

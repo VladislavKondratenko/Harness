@@ -1,6 +1,6 @@
 namespace CSharpStyleCheck.Sources;
 
-/// <summary>Розгортає файли й теки у відсортований список `.cs`; `bin`, `obj` і `Migrations` пропускає.</summary>
+/// <summary>Expands files and folders into a sorted list of `.cs`; skips `bin`, `obj` and `Migrations`.</summary>
 internal static class SourceFileCollector
 {
     private const string SourcePattern = "*.cs";

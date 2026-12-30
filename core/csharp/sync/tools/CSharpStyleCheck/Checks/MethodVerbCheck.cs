@@ -9,10 +9,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace CSharpStyleCheck.Checks;
 
 /// <summary>
-/// C1: назва методу починається з дієслова зі списку; override, явні реалізації, `Main`, тести, методи контрактів
-/// обробників (`IEventHandler.Handle`, `ICommandHandler.HandleAsync`), колбеки `On*` спостерігачів (`*Observer`,
-/// `*Listener`), `InitializeAsync` контракту xUnit `IAsyncLifetime` і реалізації інтерфейсів фреймворку (`ILogger.Log`)
-/// пропущено.
+/// C1: a method name starts with a verb from the list; override, explicit implementations, `Main`, tests, handler
+/// contract methods (`IEventHandler.Handle`, `ICommandHandler.HandleAsync`), `On*` callbacks of observers (`*Observer`,
+/// `*Listener`), `InitializeAsync` of the xUnit `IAsyncLifetime` contract and framework interface implementations
+/// (`ILogger.Log`) are skipped.
 /// </summary>
 internal sealed class MethodVerbCheck : IStyleCheck
 {
@@ -23,12 +23,12 @@ internal sealed class MethodVerbCheck : IStyleCheck
     private const string ListenerTypeSuffix = "Listener";
     private const string AsyncLifetimeInterfaceName = "IAsyncLifetime";
 
-    // Тест — атрибут xUnit або власний на його основі (`[DatabaseAuditFact]`): назва закінчується на Fact чи Theory.
+    // A test is an xUnit attribute or a custom one based on it (`[DatabaseAuditFact]`): the name ends in Fact/Theory.
     private static readonly string[] TestAttributeSuffixes = ["Fact", "Theory"];
     private const string AttributeSuffix = "Attribute";
     private static readonly HashSet<string> AsyncLifetimeMethodNames = ["InitializeAsync", "DisposeAsync"];
 
-    // Узагальнений інтерфейс обробника → назва його єдиного методу: назву задає контракт, а не автор реалізації.
+    // Generic handler interface → name of its single method: the name is set by the contract, not the implementer.
     private static readonly Dictionary<string, string> HandlerMethodByInterface = new(StringComparer.Ordinal)
     {
         ["IEventHandler"] = "Handle",
@@ -53,7 +53,7 @@ internal sealed class MethodVerbCheck : IStyleCheck
                 continue;
             }
 
-            string message = $"назва методу `{method.Identifier.Text}` не починається з дієслова";
+            string message = $"method name `{method.Identifier.Text}` does not start with a verb";
             yield return file.CreateFinding(method.Identifier, Rule, message);
         }
     }
@@ -77,8 +77,8 @@ internal sealed class MethodVerbCheck : IStyleCheck
         return isEntryPoint || isExplicitImplementation || isOverride || isContract || HasTestAttribute(method);
     }
 
-    // Виняток C1: колбек спостерігача — `On*` у типі `*Observer` / `*Listener` або в типі, що прямо реалізує такий
-    // інтерфейс (`IImportProgressObserver.OnRowImported`, `IOperationHistoryListener.OnReplaced`).
+    // C1 exception: an observer callback — `On*` in a `*Observer` / `*Listener` type or one directly implementing
+    // such an interface (`IImportProgressObserver.OnRowImported`, `IOperationHistoryListener.OnReplaced`).
     private static bool IsObserverCallback(MethodDeclarationSyntax method)
     {
         string firstWord = NameWords.ExtractFirstWord(method.Identifier.Text);
@@ -105,7 +105,7 @@ internal sealed class MethodVerbCheck : IStyleCheck
         return isObserver || isListener;
     }
 
-    // Виняток C1: `InitializeAsync` / `DisposeAsync` — контракт xUnit `IAsyncLifetime` у фікстурах тестів.
+    // C1 exception: `InitializeAsync` / `DisposeAsync` — the xUnit `IAsyncLifetime` contract in test fixtures.
     private static bool IsAsyncLifetimeContract(MethodDeclarationSyntax method)
     {
         if (!AsyncLifetimeMethodNames.Contains(method.Identifier.Text) || method.Parent is not TypeDeclarationSyntax type)
@@ -123,8 +123,8 @@ internal sealed class MethodVerbCheck : IStyleCheck
         return typeName is IdentifierNameSyntax identifier && identifier.Identifier.Text == AsyncLifetimeInterfaceName;
     }
 
-    // Виняток C1: `Handle` / `HandleAsync` — контракти обробників `IEventHandler<T>`, `ICommandHandler<T>` і названих у словнику проєкту
-    // (сам інтерфейс і реалізації).
+    // C1 exception: `Handle` / `HandleAsync` — contracts of handlers `IEventHandler<T>`, `ICommandHandler<T>` and those
+    // named in the project vocabulary (the interface itself and implementations).
     private bool IsHandlerContract(MethodDeclarationSyntax method)
     {
         if (method.Parent is not TypeDeclarationSyntax type)

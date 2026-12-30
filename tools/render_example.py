@@ -1,4 +1,4 @@
-"""Збирає все ядро як вигаданий проєкт у порожній теці: перевірки ядра працюють лише в готовому проєкті."""
+"""Renders the whole core as a fictional project into an empty folder: core checks only work in a rendered project."""
 
 import sys
 from pathlib import Path
@@ -10,7 +10,7 @@ EXAMPLE = harness.ROOT / ".claude/skills/harness-connect-project/projects.exampl
 
 def render_example(target: Path) -> None:
     if target.exists() and any(target.iterdir()):
-        raise harness.HarnessError(f"{target}: тека не порожня")
+        raise harness.HarnessError(f"{target}: the folder is not empty")
     core = harness.ROOT / "core"
     variables = harness.load_projects(EXAMPLE)["shop"].variables
     modules = sorted(path.name for path in core.iterdir() if path.is_dir())

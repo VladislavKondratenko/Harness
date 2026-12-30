@@ -4,7 +4,7 @@ using CSharpStyleCheck.Reporting;
 
 namespace CSharpStyleCheck.Tests.Support;
 
-/// <summary>Проганяє одну перевірку над текстом і повертає знахідки як `ПРАВИЛО:рядок` через кому.</summary>
+/// <summary>Runs one check over a text and returns findings as `RULE:line` separated by commas.</summary>
 internal static class CheckRunner
 {
     private const string DefaultPath = "Sample.cs";

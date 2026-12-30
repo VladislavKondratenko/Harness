@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CSharpStyleCheck.Checks.Functions;
 
-/// <summary>Спільний опис методу, конструктора, локальної функції чи лямбди для перевірок розміру й розмітки.</summary>
+/// <summary>Common description of a method, constructor, local function or lambda for size and layout checks.</summary>
 internal sealed record class FunctionInfo
 {
     public required FunctionKind Kind { get; init; }

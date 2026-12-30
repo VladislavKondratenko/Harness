@@ -6,7 +6,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class VarKeywordCheckTests
 {
-    [Theory(DisplayName = "`var` у будь-якій позиції — знахідка, явні типи й слово в рядку — ні")]
+    [Theory(DisplayName = "`var` in any position is a finding, explicit types and the word in a string are not")]
     [InlineData("var count = 1;", "S16:1")]
     [InlineData("foreach (var item in items) { }", "S16:1")]
     [InlineData("for (var index = 0; index < 1; index++) { }", "S16:1")]
@@ -16,7 +16,7 @@ public sealed class VarKeywordCheckTests
     [InlineData("var (first, second) = pair;", "S16:1")]
     [InlineData("int count = 1; List<int> items = new();", "")]
     [InlineData("""string text = "var";""", "")]
-    [InlineData("int varCount = 1; // var у коментарі", "")]
+    [InlineData("int varCount = 1; // var in a comment", "")]
     public void Check_ReportsVarKeyword(string body, string expected)
     {
         string result = CheckRunner.Format(new VarKeywordCheck(), SampleSource.BuildMethodSource(body));
@@ -24,7 +24,7 @@ public sealed class VarKeywordCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Fact(DisplayName = "Кожне `var` дає знахідку на своєму рядку")]
+    [Fact(DisplayName = "Each `var` gives a finding on its own line")]
     public void Check_ReportsEveryLine()
     {
         string body = """

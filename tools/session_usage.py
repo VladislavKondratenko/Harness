@@ -1,6 +1,6 @@
-"""Куди йдуть токени й які MCP справді потрібні: зведення журналів Claude Code для проєктів реєстру.
+"""Where tokens go and which MCP servers are really needed: a summary of Claude Code logs for registry projects.
 
-Друкує лише лічильники: тексту розмов, команд і файлів у виводі немає.
+Prints counters only: no conversation, command or file text in the output.
 """
 
 import argparse
@@ -17,12 +17,12 @@ ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "projects.local.json"
 LOGS = Path.home() / ".claude" / "projects"
 TOKEN_KINDS = {
-    "вхід": "input_tokens",
-    "запис у кеш": "cache_creation_input_tokens",
-    "читання кешу": "cache_read_input_tokens",
-    "вихід": "output_tokens",
+    "input": "input_tokens",
+    "cache write": "cache_creation_input_tokens",
+    "cache read": "cache_read_input_tokens",
+    "output": "output_tokens",
 }
-# Журнал містить копії запитів на сотні мегабайтів; решту рядків відкидаємо до розбору JSON.
+# A log holds hundreds of megabytes of request copies; other lines are dropped before JSON parsing.
 NEEDED = (b'"type":"assistant"', b'"type":"user"', b'"deferred_tools_delta"')
 BIG_RESULT = 12_000
 
@@ -73,7 +73,7 @@ def collect_file(file: Path) -> Usage:
     usage = Usage()
     is_agent = "subagents" in file.parts
     usage.sessions, usage.agents = int(not is_agent), int(is_agent)
-    # Одну відповідь моделі журнал пише кількома рядками з тим самим usage.
+    # The log writes one model response as several lines with the same usage.
     messages, tools, offered = {}, {}, set()
     for record in read_records(file):
         attachment = record.get("attachment") or {}
@@ -94,8 +94,8 @@ def collect_file(file: Path) -> Usage:
         context = sum(counts.get(key) or 0 for key in list(TOKEN_KINDS.values())[:3])
         usage.peak = max(usage.peak, context)
     if is_agent:
-        usage.longest["понад 60 викликів"] += int(len(messages) > 60)
-        usage.longest["контекст понад 200k"] += int(usage.peak > 200_000)
+        usage.longest["over 60 calls"] += int(len(messages) > 60)
+        usage.longest["context over 200k"] += int(usage.peak > 200_000)
     usage.calls.update(tools.values())
     servers = {server_of(tool) for tool in tools.values()} - {""}
     usage.offered.update(offered | servers)
@@ -111,17 +111,17 @@ def find_logs(project_path: str, logs: Path, days: int) -> list:
 
 
 def print_usage(name: str, usage: Usage, approved: list | None) -> None:
-    print(f"== {name}: сесій {usage.sessions}, агентів {usage.agents}, найбільший контекст {usage.peak // 1000}k")
+    print(f"== {name}: sessions {usage.sessions}, agents {usage.agents}, largest context {usage.peak // 1000}k")
     for model, counts in sorted(usage.tokens.items(), key=lambda pair: -sum(pair[1].values())):
         if sum(counts.values()):
             print(f"  {model}: " + ", ".join(f"{kind} {counts[kind] / 1e6:.1f}M" for kind in TOKEN_KINDS))
     for label, count in usage.longest.items():
         if count:
-            print(f"  агентів {label}: {count}")
-    print("  вивід інструментів (млн символів, з них завеликих відповідей):")
+            print(f"  agents {label}: {count}")
+    print("  tool output (million characters, oversized responses):")
     for tool, size in usage.results.most_common(5):
         print(f"    {tool}: {size / 1e6:.1f}, {usage.big[tool]}")
-    print("  MCP (журналів, де доступний; викликів; рішення):")
+    print("  MCP (logs where available; calls; decision):")
     used = Counter()
     for tool, count in usage.calls.items():
         used[server_of(tool)] += count
@@ -131,10 +131,10 @@ def print_usage(name: str, usage: Usage, approved: list | None) -> None:
 
 def judge(server: str, calls: int, approved: list | None) -> str:
     if approved is None:
-        return "перелік не затверджено"
+        return "list not approved"
     if server in approved:
-        return "затверджено" if calls else "затверджено, але не використано"
-    return "НЕ затверджено, а використано" if calls else "зайвий"
+        return "approved" if calls else "approved but unused"
+    return "NOT approved but used" if calls else "unneeded"
 
 
 def main() -> int:

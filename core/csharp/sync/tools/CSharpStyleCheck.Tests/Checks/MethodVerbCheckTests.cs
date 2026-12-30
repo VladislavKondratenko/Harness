@@ -7,7 +7,7 @@ namespace CSharpStyleCheck.Tests.Checks;
 
 public sealed class MethodVerbCheckTests
 {
-    [Theory(DisplayName = "Методи без дієслова на початку ловляться")]
+    [Theory(DisplayName = "Methods not starting with a verb are caught")]
     [InlineData("void Orders() { }", "C1:1")]
     [InlineData("void Process() { }", "C1:1")]
     [InlineData("void Handle() { }", "C1:1")]
@@ -22,7 +22,7 @@ public sealed class MethodVerbCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Theory(DisplayName = "Методи з дієсловом зі списку й винятки не ловляться")]
+    [Theory(DisplayName = "Methods with a verb from the list and exceptions are not caught")]
     [InlineData("void LoadOrders() { }")]
     [InlineData("bool IsActive() => true;")]
     [InlineData("bool HasValue() => true;")]
@@ -49,7 +49,7 @@ public sealed class MethodVerbCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Theory(DisplayName = "InitializeAsync фікстури з контрактом xUnit IAsyncLifetime не ловиться")]
+    [Theory(DisplayName = "InitializeAsync of a fixture with the xUnit IAsyncLifetime contract is not caught")]
     [InlineData("class Fixture : IAsyncLifetime { public Task InitializeAsync() => Task.CompletedTask; }")]
     [InlineData("class Fixture : Xunit.IAsyncLifetime { public Task InitializeAsync() => Task.CompletedTask; }")]
     public void Check_AllowsAsyncLifetimeContract(string source)
@@ -59,7 +59,7 @@ public sealed class MethodVerbCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Theory(DisplayName = "Методи контрактів обробників (Handle, HandleAsync) не ловляться — ні в інтерфейсі, ні в реалізації")]
+    [Theory(DisplayName = "Handler contract methods (Handle, HandleAsync) are not caught, in the interface or the implementation")]
     [InlineData("interface IEventHandler<T> { void Handle(T value); }")]
     [InlineData("class Handler : IEventHandler<int> { public void Handle(int value) { } }")]
     [InlineData("interface ICommandHandler<T> { ValueTask HandleAsync(T value); }")]
@@ -72,7 +72,7 @@ public sealed class MethodVerbCheckTests
         Assert.Equal(string.Empty, result);
     }
 
-    [Theory(DisplayName = "Слова зі словника проєкту: дієслово і контракт обробника діють, чужий метод контракту — ні")]
+    [Theory(DisplayName = "Project vocabulary: verb and handler contract apply, other contract methods do not")]
     [InlineData("class Sample { void ShipOrders() { } }", "")]
     [InlineData("class Handler : IToolHandler<int> { public ValueTask HandleAsync(int value) => default; }", "")]
     [InlineData("class Handler : IToolHandler<int> { public void Handle(int value) { } }", "C1:1")]
@@ -86,7 +86,7 @@ public sealed class MethodVerbCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Theory(DisplayName = "Назва контракту обробника не переноситься на інший інтерфейс чи інший метод")]
+    [Theory(DisplayName = "A handler contract name does not carry over to another interface or method")]
     [InlineData("class Handler : IEventHandler<int> { public ValueTask HandleAsync(int value) => default; }", "C1:1")]
     [InlineData("class Handler : ICommandHandler<int> { public void Handle(int value) { } }", "C1:1")]
     [InlineData("class Handler : IOtherHandler<int> { public void Handle(int value) { } }", "C1:1")]
@@ -97,7 +97,7 @@ public sealed class MethodVerbCheckTests
         Assert.Equal(expected, result);
     }
 
-    [Theory(DisplayName = "Реалізація методу фреймворку (неявна чи явна) не ловиться, такий самий метод без інтерфейсу — ловиться")]
+    [Theory(DisplayName = "A framework method implementation (implicit or explicit) is not caught, the same method without it is")]
     [InlineData("class Logger : ILogger { public void Log<T>(int level, T state) { } }", "")]
     [InlineData("class Logger : Microsoft.Extensions.Logging.ILogger { public void Log<T>(int level, T state) { } }", "")]
     [InlineData("class Logger : ILogger { void ILogger.Log<T>(int level, T state) { } }", "")]

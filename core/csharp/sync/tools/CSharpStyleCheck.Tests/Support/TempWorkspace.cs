@@ -1,6 +1,6 @@
 namespace CSharpStyleCheck.Tests.Support;
 
-/// <summary>Тимчасовий каталог із файлами для тестів інструмента; видаляється разом із об'єктом.</summary>
+/// <summary>A temporary folder with files for the tool's tests; deleted together with the object.</summary>
 internal sealed class TempWorkspace : IDisposable
 {
     private readonly DirectoryInfo _directory;

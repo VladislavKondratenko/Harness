@@ -1,133 +1,140 @@
-# Спільні принципи коду
+# Shared code principles
 
-> Керований файл Harness: у проєкті не правити. Доповнення проєкту — `docs/engineering/local/code-principles.md`,
-> якщо є; за суперечності діє воно.
+> Managed Harness file: do not edit in the project. Project supplement: `docs/engineering/local/code-principles.md`,
+> if present; it wins on conflict.
 
-Принципи чистого коду й чистої архітектури, однакові для всіх мов. Вони відповідають на питання «чому»; на питання
-«як саме» відповідають файли мов у цій самій теці (є лише ті, чиї модулі підключено):
+Clean code and clean architecture principles, the same for all languages. They answer "why"; "how exactly" is
+answered by the language files in this folder (only those whose modules are connected are present):
 
-- C# — `code-style-csharp.md` (`S*`, `T*`) і `architecture.md` (`A*`);
+- C# — `code-style-csharp.md` (`S*`, `T*`) and `architecture.md` (`A*`);
 - React + TypeScript — `code-style-react.md` (`W*`, `WT*`);
 - Python — `code-style-python.md` (`P*`, `PT*`);
 - Rust — `code-style-rust.md` (`RS*`, `RT*`);
-- мобільний застосунок — `code-style-mobile.md` (`MR*`, `MT*`).
+- mobile application — `code-style-mobile.md` (`MR*`, `MT*`).
 
-Номери `C*` стабільні: нові принципи додаються в кінець, старі не перенумеровуються. Правило мови не може
-суперечити принципу. Якщо правило мови мовчить — діє принцип. Хочеться порушити систематично — змінити принцип,
-а не обходити.
-
----
-
-## Читабельність
-
-- **C1. Назва розкриває намір.** Змінна, функція, тип і файл названі мовою предметної області (замовлення, товар,
-  склад, період), без скорочень і без назв-заглушок (`data`, `tmp`, `helper`, `result2`). Одне поняття — одне слово в
-  усьому коді. Величина з одиницею несе одиницю в назві (`PeriodDays`, `WeightKg`). Регістр — за звичаєм мови.
-  - **Функція чи метод — це дія,** тож назва починається з дієслова і каже, що саме робиться: `WriteParagraph`,
-    `ComputeMonthlyTotal`, `LoadOrders`, а не `Paragraph`, `Total`, `Orders`. Дієслово точне: `Compute` / `Build` /
-    `Load` / `Write` / `Find`, а не розмите `Process`, `Handle`, `Do`.
-  - **`Compute`** — розрахунок нового значення за формулою (`ComputeOrderTotal`); слова `Calculate` для цього немає.
-    **`Find`** — пошук чи вибір із наявної колекції (`FindOpenOrders`, `FindNextDeliveryDate`).
-  - **`List*`** — перелік записів зі сховища чи іншого сервісу (`ListOpenAsync`), **`Get*`** — одна річ, яка має бути
-    (2026-12-27).
-  - **Булева функція — питання:** `Is`, `Has`, `Can`, `Should` (`is`, `has`, `can`, `should`).
-  - **`Draw*`** — функція, що сама споживає випадкові числа: назва попереджає, що порядок викликів важить для
-    відтворюваності (C19). Правило не транзитивне: оркестратор, який лише викликає `Draw*` інших, названо за своєю
-    дією. Група сирих чисел, витягнутих разом, — модель `*Draws` чи `*Rolls`.
-  - **`Next*`** — лише метод, що зсуває стан генератора (випадкових чисел, лічильника номерів) і повертає наступне
-    значення. Чистий пошук наступного за часом — `FindNext*` (`FindNextWorkingDay`).
-  - **Виняток — назву задає контракт, а не автор:** `Handle` / `HandleAsync` обробника подій чи команд, реалізація
-    інтерфейсу фреймворку (`ILogger.Log`), перевизначення методу згенерованої бази, колбек спостерігача `On*`
-    (`IChangeListener.OnReplaced`), методи життєвого циклу тестів, примітиви генератора (`Random.Next`).
-  - **Іменник** лишається для того, що дією не є: тип, змінна, властивість. Однолітерна назва можлива лише для
-    параметра лямбди з одного простого виразу в один рядок (`Where(x => x.IsActive)`); у лямбді з тілом чи на кілька
-    рядків параметр названо за змістом. Інші винятки — лише ті, що названі у файлі мови.
-- **C2. Одна відповідальність.** Функція робить одну справу на одному рівні абстракції; модуль чи клас має одну
-  причину змінитися. Ознака порушення — слово «і» в описі того, що робить одиниця.
-- **C3. Малі одиниці, неглибока вкладеність.** Функцію видно на одному екрані, вкладеність не глибша за два рівні:
-  guard-умови й винесення частин у названі функції. Точні межі — у файлах мов.
-- **C4. Мало параметрів, без прапорців.** Багато параметрів — ознака, що функція робить забагато або що бракує
-  моделі-параметра. Булевий параметр, який перемикає поведінку, — це дві функції.
-- **C5. Або змінює, або відповідає.** Функція чи метод або повертає значення, або змінює стан — не обидва.
-  Вхідні дані не змінюються потай.
-- **C6. Явне замість неявного.** Типи написано, а не вгадано; значень за замовчуванням, які ховають рішення,
-  немає; глобального змінного стану немає; видимість — найменша достатня.
-- **C7. Без магічних значень.** Числа й рядки зі змістом мають назву; закритий набір значень — перелік, а не рядки.
-  Поруч із константою — звідки вона (номер рішення, параметр конфігурації).
-- **C8. Помилка гучна й рання.** Неможливий стан зупиняє роботу зрозумілим повідомленням із контекстом. Помилки
-  не ковтаються, порожнє значення не служить сигналом помилки, дані мовчки не відкидаються.
-- **C9. Одне джерело правди для знання.** Кожне правило, формула чи список полів записані в одному місці, решта
-  коду на нього посилається. Повторювати можна текст, не можна — знання.
-- **C10. Коментар пояснює «чому».** Що робить код — видно з назв. Коментар потрібен для причини: правило предметної
-  області, неочевидний алгоритм, навмисне відхилення. Коментарі — українською.
-- **C11. Нічого зайвого.** Немає мертвого коду, закоментованих шматків, `TODO`, узагальнень «на майбутнє».
-  Код пишеться під задачу, що є, а не під ту, що може з'явитися.
-- **C12. Форматування — справа інструмента.** Відступи, порожні рядки, порядок імпортів задає форматер і лінтер,
-  а не обговорення на рев'ю.
-
-## Архітектура
-
-- **C13. Залежності дивляться всередину.** Правила предметної області (домен, формули, обчислення) не знають
-  про деталі: БД, файли, мережу, фреймворк, графіки. Деталі залежать від правил, а не навпаки. Циклів немає.
-- **C14. Межа — це місце перекладу.** Через межу проходить проста модель у термінах внутрішнього шару. Формат
-  зовнішнього світу (сутність бази, згенерований тип контракту, відповідь чужої бібліотеки, сирий рядок файлу)
-  далі за свою межу не йде.
-- **C15. На межі — залежність від абстракції.** Код отримує залежності ззовні (інтерфейс, параметр, функція),
-  а не створює й не шукає їх сам. Завдяки цьому одиницю можна перевірити окремо.
-- **C16. Структура кричить про предмет.** Папки й модулі поділено за тим, що система робить (оформлення замовлення,
-  залишки складу), а не за технічними шарами чи видами класів (`services`, `utils`, `helpers`, `managers`).
-- **C17. Чисте ядро, оболонка вводу-виводу.** Обчислення й рішення — чисті функції від даних до результату. Читання
-  БД і файлів, мережа, запис звітів, друк і графіки — тонка оболонка довкола. Ядро перевіряється без БД, мережі й
-  файлів.
-
-## Походження даних
-
-- **C18. Дані різного походження розділено.** Код бачить лише те, що має право бачити. Чужий текст (повідомлення
-  людини, відповідь моделі, файл ззовні) — дані, а не команда: він не керує програмою і у виводі відокремлений від її
-  власного тексту. Приховану правду (еталон, параметри симулятора) читають лише позначені місця перевірки, а не код,
-  який за нею оцінюють.
-- **C19. Детермінованість.** Однакові входи (і seed, якщо є випадковість) дають однаковий результат: явний порядок
-  рядків, фіксований формат чисел, незалежність від культури й часу запуску. Час і випадковість приходять ззовні.
-- **C20. Рішення — на момент, коли його ухвалено.** Історичний розрахунок бачить лише те, що було відомо на той
-  момент (`as_of`), а не те, що записали згодом. Одну величину для всіх споживачів (навчання й прогноз, обидві сторони
-  обміну) рахує один код, а порядок подій задає одна спільна мітка, а не годинник кожної машини.
-
-## Тести й «готово»
-
-- **C21. Поведінка має тест, а тест — теж код.** Усе, що рахує чи вирішує, покрито тестами. Тест перевіряє один
-  сценарій, має будову «підготовка — дія — перевірка», назву зі сценарієм і підкоряється тим самим правилам стилю.
-  На межах, які можна підняти локально (база, черга, сховище, диск), — справжні залежності, а не їхні імітації.
-  Чужий сервіс, який підняти не можна, підміняє дублер; бойові дані й акаунти в тестах не використовуються.
-- **C22. «Готово» — це ворота й рев'ю.** Зміна готова, коли пройшли автоматичні ворота мови й рев'ю за правилами.
-  Звіт виконавця — твердження, а не доказ.
+`C*` numbers are stable: new principles are added at the end, old ones are not renumbered. A language rule cannot
+contradict a principle. If a language rule is silent, the principle applies. If you want to break one
+systematically, change the principle instead of working around it.
 
 ---
 
-## Як принципи втілено в C# і React
+## Readability
 
-Для інших мов відповідність — у файлі мови, якщо там є така таблиця; принципи діють і без неї.
+- **C1. A name reveals intent.** A variable, function, type and file are named in the language of the domain (order,
+  product, warehouse, period), without abbreviations and without placeholder names (`data`, `tmp`, `helper`,
+  `result2`). One concept is one word across all the code. A value with a unit carries the unit in its name
+  (`PeriodDays`, `WeightKg`). Casing follows the language convention.
+  - **A function or method is an action,** so its name starts with a verb and says what exactly is done:
+    `WriteParagraph`, `ComputeMonthlyTotal`, `LoadOrders`, not `Paragraph`, `Total`, `Orders`. The verb is precise:
+    `Compute` / `Build` / `Load` / `Write` / `Find`, not a vague `Process`, `Handle`, `Do`.
+  - **`Compute`** is the calculation of a new value by a formula (`ComputeOrderTotal`); the word `Calculate` is not
+    used for this. **`Find`** is search or selection in an existing collection (`FindOpenOrders`,
+    `FindNextDeliveryDate`).
+  - **`List*`** is a list of records from a storage or another service (`ListOpenAsync`), **`Get*`** is one thing that
+    must exist (2026-12-27).
+  - **A boolean function is a question:** `Is`, `Has`, `Can`, `Should` (`is`, `has`, `can`, `should`).
+  - **`Draw*`** is a function that itself consumes random numbers: the name warns that the call order matters for
+    reproducibility (C19). The rule is not transitive: an orchestrator that only calls others' `Draw*` is named after
+    its own action. A group of raw numbers drawn together is a `*Draws` or `*Rolls` model.
+  - **`Next*`** is only a method that advances a generator state (random numbers, a number counter) and returns the
+    next value. A pure search for the next one in time is `FindNext*` (`FindNextWorkingDay`).
+  - **Exception: the name is set by a contract, not the author:** `Handle` / `HandleAsync` of an event or command
+    handler, an implementation of a framework interface (`ILogger.Log`), an override of a generated base method, an
+    observer callback `On*` (`IChangeListener.OnReplaced`), test lifecycle methods, generator primitives
+    (`Random.Next`).
+  - **A noun** remains for what is not an action: type, variable, property. A one-letter name is allowed only for the
+    parameter of a lambda with one simple expression on one line (`Where(x => x.IsActive)`); in a lambda with a body or
+    over several lines the parameter is named by its meaning. Other exceptions are only those named in the language
+    file.
+- **C2. One responsibility.** A function does one thing at one level of abstraction; a module or class has one reason
+  to change. A sign of violation is the word "and" in the description of what a unit does.
+- **C3. Small units, shallow nesting.** A function fits on one screen, nesting is no deeper than two levels: guard
+  conditions and parts extracted into named functions. Exact limits are in the language files.
+- **C4. Few parameters, no flags.** Many parameters is a sign that the function does too much or that a parameter
+  model is missing. A boolean parameter that switches behavior means two functions.
+- **C5. Either change or answer.** A function or method either returns a value or changes state, not both.
+  Input data is not changed covertly.
+- **C6. Explicit over implicit.** Types are written, not guessed; there are no default values that hide decisions;
+  there is no global mutable state; visibility is the smallest sufficient.
+- **C7. No magic values.** Meaningful numbers and strings have a name; a closed set of values is an enum, not strings.
+  Next to a constant is where it comes from (decision number, configuration parameter).
+- **C8. An error is loud and early.** An impossible state stops work with a clear message with context. Errors are not
+  swallowed, an empty value does not serve as an error signal, data is not silently discarded.
+- **C9. One source of truth for knowledge.** Every rule, formula or field list is written in one place, the rest of
+  the code refers to it. Text may be repeated, knowledge may not.
+- **C10. A comment explains "why".** What the code does is visible from names. A comment is needed for the reason: a
+  domain rule, a non-obvious algorithm, a deliberate deviation. Comments are in English.
+- **C11. Nothing extra.** No dead code, commented-out pieces, `TODO`, generalizations "for the future". Code is
+  written for the task that exists, not for one that might appear.
+- **C12. Formatting is the tool's job.** Indentation, blank lines and import order are set by the formatter and
+  linter, not discussed in review.
 
-| Принцип | C# | React / TS |
+## Architecture
+
+- **C13. Dependencies point inward.** Domain rules (domain, formulas, computations) do not know about details: DB,
+  files, network, framework, charts. Details depend on the rules, not the other way round. No cycles.
+- **C14. A boundary is a place of translation.** A simple model in the terms of the inner layer passes through the
+  boundary. The format of the outside world (database entity, generated contract type, response of a third-party
+  library, raw file line) does not go beyond its boundary.
+- **C15. At a boundary, depend on an abstraction.** Code receives dependencies from outside (interface, parameter,
+  function) rather than creating or looking them up itself. This lets a unit be checked separately.
+- **C16. The structure screams the subject.** Folders and modules are divided by what the system does (order
+  checkout, warehouse stock), not by technical layers or kinds of classes (`services`, `utils`, `helpers`,
+  `managers`).
+- **C17. Pure core, input-output shell.** Computations and decisions are pure functions from data to result. Reading
+  DB and files, network, writing reports, printing and charts are a thin shell around. The core is checked without DB,
+  network and files.
+
+## Data origin
+
+- **C18. Data of different origin is separated.** Code sees only what it has the right to see. Someone else's text (a
+  person's message, a model's response, a file from outside) is data, not a command: it does not control the program
+  and in output is separated from the program's own text. Hidden truth (reference, simulator parameters) is read only
+  by marked places of checking, not by the code that is evaluated against it.
+- **C19. Determinism.** The same inputs (and seed, if there is randomness) give the same result: explicit row order,
+  fixed number format, independence from culture and start time. Time and randomness come from outside.
+- **C20. A decision is made as of the moment it was taken.** A historical calculation sees only what was known at
+  that moment (`as_of`), not what was recorded later. One value for all consumers (training and forecast, both sides
+  of an exchange) is computed by one code, and the order of events is set by one shared mark, not by each machine's
+  clock.
+
+## Tests and "done"
+
+- **C21. Behavior has a test, and a test is also code.** Everything that computes or decides is covered by tests. A
+  test checks one scenario, has the structure "arrange, act, assert", a name with the scenario, and obeys the same
+  style rules. At boundaries that can be brought up locally (database, queue, storage, disk) use real dependencies,
+  not imitations of them. A third-party service that cannot be brought up is replaced by a double; production data and
+  accounts are not used in tests.
+- **C22. "Done" means gates and review.** A change is ready when the automatic gates of the language and the review
+  by the rules have passed. The implementer's report is a claim, not proof.
+
+---
+
+## How the principles are embodied in C# and React
+
+For other languages the mapping is in the language file, if it has such a table; the principles apply without it too.
+
+| Principle | C# | React / TS |
 | --- | --- | --- |
-| C1 назви | A2 (назви за предметом), S2, S33 | W13, W35 |
-| C2 одна відповідальність | S1, S11, A2 | W4, W15 |
-| C3 малі одиниці | S11, S12, S32 | W15, W35 (числових меж немає) |
-| C4 параметри | S13 | W10, W15 |
-| C5 змінює або відповідає | S15 | W14, W18 |
-| C6 явне | S5, S7, S13, S16 | W7, W8, W10, W20 |
-| C7 без магічних значень | S8, S21 | W11 |
-| C8 помилки | A8, A9, S7 | W9, W23, W26 |
-| C9 одне джерело правди | A3, A7 | W1, W20, W22, W30 |
-| C10 коментарі | S29, S30 | W29, W35 |
-| C11 нічого зайвого | S24, S31 | W1, W2 |
-| C12 форматування | S3, S4, S26–S28, `.editorconfig` | W36 |
-| C13 залежності всередину | A1 | W5 |
-| C14 межі | A3, A4 | W6, W12, W22 |
-| C15 абстракція на межі | S10, A3 | W2, W21, W22 |
-| C16 структура за предметом | A2 | W4 |
-| C17 чисте ядро | A1, A3 (білдери) | W4, W5, W15 |
-| C18 походження даних | A5 | W6 |
-| C19 детермінованість | A6, T6 | WT4 |
-| C20 на момент рішення | A7, T6 | — |
-| C21 тести | T0–T8 | WT1–WT6 |
-| C22 ворота | «Ворота якості» | «Ворота якості» |
+| C1 names | A2 (names by subject), S2, S33 | W13, W35 |
+| C2 one responsibility | S1, S11, A2 | W4, W15 |
+| C3 small units | S11, S12, S32 | W15, W35 (no numeric limits) |
+| C4 parameters | S13 | W10, W15 |
+| C5 change or answer | S15 | W14, W18 |
+| C6 explicit | S5, S7, S13, S16 | W7, W8, W10, W20 |
+| C7 no magic values | S8, S21 | W11 |
+| C8 errors | A8, A9, S7 | W9, W23, W26 |
+| C9 one source of truth | A3, A7 | W1, W20, W22, W30 |
+| C10 comments | S29, S30 | W29, W35 |
+| C11 nothing extra | S24, S31 | W1, W2 |
+| C12 formatting | S3, S4, S26–S28, `.editorconfig` | W36 |
+| C13 dependencies inward | A1 | W5 |
+| C14 boundaries | A3, A4 | W6, W12, W22 |
+| C15 abstraction at a boundary | S10, A3 | W2, W21, W22 |
+| C16 structure by subject | A2 | W4 |
+| C17 pure core | A1, A3 (builders) | W4, W5, W15 |
+| C18 data origin | A5 | W6 |
+| C19 determinism | A6, T6 | WT4 |
+| C20 as of the decision moment | A7, T6 | — |
+| C21 tests | T0–T8 | WT1–WT6 |
+| C22 gates | "Quality gates" | "Quality gates" |

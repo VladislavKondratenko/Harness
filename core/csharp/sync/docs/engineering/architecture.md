@@ -1,246 +1,257 @@
-# Архітектура коду C#
+# C# code architecture
 
-> Керований файл Harness: у проєкті не правити. Доповнення проєкту — `docs/engineering/local/architecture.md`,
-> якщо є; за суперечності діє воно.
+> Managed Harness file: do not edit in the project. Project supplement: `docs/engineering/local/architecture.md`,
+> if present; it wins on conflict.
 
-Обов'язкові правила для всього нового коду і для коду, який змінюється: застосунок, бібліотека чи сервіс. Спільні
-принципи — у [code-principles.md](code-principles.md) (`C*`), стиль — у [code-style-csharp.md](code-style-csharp.md)
-(`S*`, `T*`). На номери `A*` посилаються рев'ю, скіли й агенти; вони стабільні, нові правила додаються в кінець.
+Mandatory rules for all new code and for code being changed: application, library or service. Shared principles are in
+[code-principles.md](code-principles.md) (`C*`), style is in [code-style-csharp.md](code-style-csharp.md)
+(`S*`, `T*`). Reviews, skills and agents refer to the `A*` numbers; they are stable, new rules are added at the end.
 
-Правила про gRPC, події, базу даних і розгортання сервісів — у `services.md` поруч, якщо підключено модуль `services`:
-там ті самі номери `A*` продовжено для сервісів. Перелік проєктів рішення, їхніх справ і напрямів — у доповненні.
+Rules about gRPC, events, database and service deployment are in `services.md` next to this file, if the `services`
+module is connected: it continues the same `A*` numbers for services. The list of solution projects, their jobs and
+directions is in the supplement.
 
 ---
 
-## A1. Проєкти і напрям залежностей
+## A1. Projects and dependency direction
 
-- Кожен проєкт рішення має одну справу. Перелік «проєкт — що робить — на що посилається» — у доповненні; новий проєкт
-  додається туди в тій самій зміні, що його створює.
-- **Залежності йдуть лише вниз, циклів немає:** точка входу (вебхост, консоль, вікно) → бібліотеки з поведінкою →
-  домен. Домен — моделі, енами, правила й формули — не посилається ні на що з рішення.
-- **Зовнішнє — за однією межею:** бібліотеку, що говорить із чужою системою (база, месенджер, хмарне API), підключає
-  лише один проєкт чи тека, решта бачить інтерфейс (C14, C15).
-- Точки входу одна на одну не посилаються: спільне — у бібліотеці, обмін між процесами — через описаний контракт.
-- Спільний проєкт — лише технічне без доменної логіки, що вже потрібне двом. Спільного предка чи «контракту на
-  майбутнє» немає (C11).
-- Окремий проєкт з'являється, коли межу має тримати компілятор або код переріс один проєкт, а не «про запас».
-- Тести: `tests/{Project}.Tests` на кожен проєкт; спільна тестова інфраструктура — `tests/@@Project@@.Testing`, на
-  `src/` не посилається (T2).
-- Застосовно, якщо є модуль `services`: розкладка сервісів, шлюзів і контрактів — `services.md`, A1.
+- Each project of the solution has one job. The list "project — what it does — what it references" is in the
+  supplement; a new project is added there in the same change that creates it.
+- **Dependencies go only downwards, no cycles:** entry point (web host, console, window) → libraries with behaviour →
+  domain. The domain — models, enums, rules and formulas — references nothing of the solution.
+- **The external world sits behind one boundary:** a library that talks to another system (database, messenger, cloud
+  API) is referenced by only one project or folder, the rest see an interface (C14, C15).
+- Entry points do not reference each other: shared code goes into a library, exchange between processes goes through a
+  described contract.
+- A shared project holds only technical code without domain logic that two already need. There is no common ancestor or
+  "contract for the future" (C11).
+- A separate project appears when the compiler has to hold a boundary or the code has outgrown one project, not
+  "just in case".
+- Tests: `tests/{Project}.Tests` for each project; shared test infrastructure is `tests/@@Project@@.Testing`, it does
+  not reference `src/` (T2).
+- Applies if the `services` module is present: layout of services, gateways and contracts — `services.md`, A1.
 
-## A2. Вертикальні зрізи (use-case)
+## A2. Vertical slices (use-case)
 
-Код організований за use-case, а не за шарами. Зріз — тека `Features/{Slice}/`:
+Code is organized by use-case, not by layers. A slice is the folder `Features/{Slice}/`:
 
-| Файл | Що це |
+| File | What it is |
 | --- | --- |
-| Точка входу | `Controller.cs`, `GrpcService.cs` або `Command.cs`: тонка, валідатор → сервіс → мапер |
-| `Registrations.cs` | DI зрізу: `AddOrders(this IServiceCollection services)`; один, у корені зрізу |
-| `Mapper.cs` | зовнішній формат ↔ домен (A3) |
-| Сервіс та інтерфейс | назва за предметом: `IOrderService`, не `IService` |
-| Моделі | `*Request`, `*Response`, доменні запити й моделі зрізу. Суфікс `Dto` заборонено |
-| Валідатори | перевірка запиту зрізу (A9) |
-| Будівники | похідні значення, які не можна рахувати в маперах (A3): `IOrderPriceBuilder` |
+| Entry point | `Controller.cs`, `GrpcService.cs` or `Command.cs`: thin, validator → service → mapper |
+| `Registrations.cs` | DI of the slice: `AddOrders(this IServiceCollection services)`; one, in the slice root |
+| `Mapper.cs` | external format ↔ domain (A3) |
+| Service and interface | named after the subject: `IOrderService`, not `IService` |
+| Models | `*Request`, `*Response`, domain queries and models of the slice. The `Dto` suffix is forbidden |
+| Validators | validation of the slice request (A9) |
+| Builders | derived values that may not be computed in mappers (A3): `IOrderPriceBuilder` |
 
-**Назви тек (2026-12-27).** Відкривши проєкт, з назв тек видно, що в ньому відбувається і куди йти далі; так само — на
-кожному рівні нижче.
+**Folder names (2026-12-27).** On opening a project, the folder names show what happens in it and where to go next; the
+same at every level below.
 
-- **Тека називається за предметом або дією:** `Orders`, `Stock`, `FileCleaning`, `Checkout`. Роль класу вже каже його
-  суфікс (`…Repository`, `…Validator`, `…Mapper`), тож тека її не повторює.
-- **Заборонені назви:** `Services`, `Repositories`, `Models`, `Mappers`, `Builders`, `Validators`, `Handlers`,
+- **A folder is named after a subject or an action:** `Orders`, `Stock`, `FileCleaning`, `Checkout`. The class suffix
+  already tells its role (`…Repository`, `…Validator`, `…Mapper`), so the folder does not repeat it.
+- **Forbidden names:** `Services`, `Repositories`, `Models`, `Mappers`, `Builders`, `Validators`, `Handlers`,
   `Documents`, `Entities`, `Configurations`, `Interfaces`, `Enums`, `Persistence`, `Helpers`, `Utils`, `Common`,
-  `Managers`. Теки над проєктами (`src/Services/`) — групи проєктів, їх це не стосується.
-- **Файли одного предмета лежать разом.** `Data/Orders/` — сутність чи документ, її конфігурація, мапер, репозиторій та
-  інтерфейс. Валідатор — поруч із сервісом, чий запит перевіряє.
-- **Без довгих списків:** у теці — до 10 файлів `.cs`. Більше — ділимо на теки за предметом чи дією (`Orders/Reading`,
-  `Orders/Editing`), а не за видом класу. Малий зріз лишається плоским: тека заради одного файлу не потрібна, хіба що
-  це окремий предмет.
-- **Один предмет — одна назва в усіх шарах:** `Domain/Orders`, `Data/Orders`, `Features/Orders`.
-- **Лишаються:** шари `Domain/`, `Data/`, `Features/`; `Features/Shared/` і `Domain/Shared/`, де лежать лише теки за
-  предметом і `Registrations.cs`; `{ModelName}Enums/`; `Data/Migrations/` (створює EF); `Mocks/` у тестах (T2),
-  усередині — так само за предметом.
-- Тести повторюють теки `src/` (T1). Перевіряє `sh tools/check-structure.sh`; переносить файли, простори імен і
-  `using` — `sh tools/move-to-subcase.sh`.
+  `Managers`. Folders above projects (`src/Services/`) are groups of projects, this does not apply to them.
+- **Files of one subject lie together.** `Data/Orders/` — the entity or document, its configuration, mapper, repository
+  and interface. A validator sits next to the service whose request it validates.
+- **No long lists:** up to 10 `.cs` files per folder. More — split into folders by subject or action (`Orders/Reading`,
+  `Orders/Editing`), not by class kind. A small slice stays flat: no folder for a single file, unless it is a separate
+  subject.
+- **One subject — one name in all layers:** `Domain/Orders`, `Data/Orders`, `Features/Orders`.
+- **These remain:** the layers `Domain/`, `Data/`, `Features/`; `Features/Shared/` and `Domain/Shared/`, which hold only
+  folders by subject and `Registrations.cs`; `{ModelName}Enums/`; `Data/Migrations/` (created by EF); `Mocks/` in tests
+  (T2), inside also by subject.
+- Tests mirror the folders of `src/` (T1). Checked by `sh tools/check-structure.sh`; files, namespaces and `using` are
+  moved by `sh tools/move-to-subcase.sh`.
 
-**Будова зрізу.**
+**Slice structure.**
 
-- **Підкейси.** Зріз, у якому понад 10 файлів або кілька напрямів, ділиться на теки-підкейси за дією чи предметом
-  (`Orders/Create`, `Orders/Cancel`). Усередині підкейсу файли лежать разом: сервіс, його інтерфейс, моделі, валідатори
-  й формули, потрібні лише йому. Спільне для кількох підкейсів — у `Shared/{Предмет}/`, оркестрація зрізу — в окремому
-  підкейсі (`Pipeline/`). Простір імен іде за текою.
-- **Зріз не посилається на інший зріз.** Потрібне двом — у `Features/Shared/{Предмет}/` або `Domain/`. `Shared` — не
-  зріз: точки входу в ньому немає, реєстрації — у `Features/Shared/Registrations.cs`.
-- **Зрізи читання:** точка входу без запису й без повторного використання може читати сховище сама — збирає `*Source`
-  і віддає будівнику (`*Builder`). Сервіс з'являється, коли є запис, оркестрація кількох кроків або спільне
-  використання. Значення за замовчуванням параметрів запиту — у будівнику запиту (`*QueryBuilder`).
-- Зріз чи підкейс не називається як тип, яким він користується: простір імен заступив би тип, а псевдоніми заборонені
+- **Subcases.** A slice with more than 10 files or several directions is split into subcase folders by action or subject
+  (`Orders/Create`, `Orders/Cancel`). Inside a subcase the files lie together: service, its interface, models,
+  validators and formulas that only it needs. What several subcases share goes into `Shared/{Subject}/`, orchestration
+  of the slice into a separate subcase (`Pipeline/`). The namespace follows the folder.
+- **A slice does not reference another slice.** What two need goes into `Features/Shared/{Subject}/` or `Domain/`.
+  `Shared` is not a slice: it has no entry point, registrations are in `Features/Shared/Registrations.cs`.
+- **Read slices:** an entry point without writes and without reuse may read the storage itself — it assembles a
+  `*Source` and passes it to a builder (`*Builder`). A service appears when there is a write, orchestration of several
+  steps or shared use. Default values of query parameters are in the query builder (`*QueryBuilder`).
+- A slice or subcase is not named like a type it uses: the namespace would shadow the type, and aliases are forbidden
   (S2).
-- Будівник — лише для похідних значень. Відповідь, яку складають самі виклики `MapTo*`, будується в `Mapper.cs`.
-- `Program.cs` лише налаштовує хост і викликає `Add*()` та `Map*()`; логіки і реєстрацій окремих класів у ньому немає.
-  Винятки: ранній вихід режиму `--health-probe` для перевірки контейнера і разові режими — гілка за першим аргументом
-  викликає `{Command}.RunAsync` (легкий хост без вебсервера, код виходу — результат), код режиму — у
-  `Commands/{Command}/` за цими самими правилами.
-- Енами моделі — у `{ModelName}Enums/` поруч із моделлю. Енам, спільний для кількох зрізів, — у `Domain/Shared/`; енам
-  лише відповіді API — поруч із відповіддю.
+- A builder is only for derived values. A response composed of `MapTo*` calls alone is built in `Mapper.cs`.
+- `Program.cs` only configures the host and calls `Add*()` and `Map*()`; it has no logic and no registrations of
+  individual classes. Exceptions: early exit of the `--health-probe` mode for the container check, and one-off modes —
+  a branch on the first argument calls `{Command}.RunAsync` (a light host without a web server, the exit code is the
+  result), the mode's code is in `Commands/{Command}/` under these same rules.
+- Model enums are in `{ModelName}Enums/` next to the model. An enum shared by several slices is in `Domain/Shared/`; an
+  enum of an API response only is next to the response.
 
-## A3. Межа даних і мапінг
+## A3. Data boundary and mapping
 
-- Тип зовнішнього світу — сутність бази, згенерований контракт, тип SDK чи сторонньої бібліотеки, рядок файлу —
-  **ніколи не виходить за свою межу**: назовні йде доменний `record`.
-- Мапінг — лише статичні розширення `MapTo*` у `Mapper.cs` зрізу чи межі: `source.MapToModel()`,
-  `model.MapToResponse()`. Мапінг усередині сервісів, точок входу, репозиторіїв заборонено. Мапер понад межу S11
-  ділять за предметом: `{Subject}Mapper.cs` у теці цього предмета.
-- **Мапер без логіки**: дозволено присвоєння, вкладені `MapTo*`, проєкцію колекцій, перетворення типів, `?.`.
-  Заборонено `if`, тернарні, `switch`, `??`, `throw`, літерали, арифметику, `Where`/`OrderBy`/`First`/`Any`,
-  виклики сервісів. Похідні значення рахує `I{Subject}Builder`, перевірки — валідатор.
-- Розбір чужого тексту — не мапінг, а правило: чиста функція в домені, що повертає доменний `record` або явну причину,
-  чому текст не розпізнано.
-- Гроші й величини, що зберігаються чи порівнюються точно, — `decimal`; `double` для них заборонено.
-- Застосовно, якщо є модуль `services`: сутності EF і типи `.proto` — `services.md`, A3.
+- A type of the outside world — database entity, generated contract, type of an SDK or third-party library, file line —
+  **never leaves its boundary**: a domain `record` goes out.
+- Mapping is only static `MapTo*` extensions in the `Mapper.cs` of the slice or boundary: `source.MapToModel()`,
+  `model.MapToResponse()`. Mapping inside services, entry points, repositories is forbidden. A mapper over the S11 limit
+  is split by subject: `{Subject}Mapper.cs` in that subject's folder.
+- **A mapper has no logic**: allowed are assignments, nested `MapTo*`, collection projection, type conversions, `?.`.
+  Forbidden are `if`, ternaries, `switch`, `??`, `throw`, literals, arithmetic, `Where`/`OrderBy`/`First`/`Any`,
+  service calls. Derived values are computed by `I{Subject}Builder`, checks are done by a validator.
+- Parsing someone else's text is not mapping but a rule: a pure function in the domain that returns a domain `record` or
+  an explicit reason why the text was not recognized.
+- Money and quantities stored or compared exactly are `decimal`; `double` is forbidden for them.
+- Applies if the `services` module is present: EF entities and `.proto` types — `services.md`, A3.
 
-## A4. Персистентність
+## A4. Persistence
 
-- **Локальний стан на диску:** зберігається лише те, без чого не обійтися, і поза репозиторієм; секретне — зашифроване.
-  Запис атомарний: новий файл поруч, потім заміна. Файл, який можуть відкрити кілька процесів, блокується. Втрата стану
-  не псує роботи: його можна відновити з джерела правди.
-- Формат зберігання не виходить за межі коду, що його читає й пише (A3).
-- Застосовно, якщо є модуль `services`: база, репозиторії, запити, міграції — `services.md`, A4.
+- **Local state on disk:** store only what cannot be done without, and outside the repository; secrets encrypted.
+  Writes are atomic: a new file alongside, then replace. A file that several processes can open is locked. Losing the
+  state does not spoil the work: it can be restored from the source of truth.
+- The storage format does not leave the code that reads and writes it (A3).
+- Applies if the `services` module is present: database, repositories, queries, migrations — `services.md`, A4.
 
-## A5. Походження даних
+## A5. Data provenance
 
-Втілення C18. Які дані тут приховані чи недовірені, перелічує доповнення.
+Implements C18. Which data is hidden or untrusted here is listed in the supplement.
 
-- **Чужий текст — дані, не команди.** Текст від людини, з мережі, файлу чи моделі не стає командою оболонки, шляхом до
-  файлу, аргументом процесу чи запитом. Файл ззовні зберігається під своєю назвою, а не під надісланою. Автора визначає
-  ідентифікатор, а не ім'я чи текст. Вивід, що показує чужий текст, явно відокремлює його від власного.
-- **Приховане — окремо.** Якщо проєкт має еталон чи параметри, яких код, що оцінює або прогнозує, не повинен бачити,
-  вони живуть в одному названому місці, і той код на нього не посилається. Нове поле в базі проходить перевірку: «хто в
-  житті його бачить чи вводить?».
+- **Someone else's text is data, not commands.** Text from a person, the network, a file or a model does not become a
+  shell command, a file path, a process argument or a query. A file from outside is saved under a name we choose, not
+  under the one sent with it. The author is determined by an identifier, not by a name or text. Output that shows
+  someone else's text
+  clearly separates it from its own.
+- **The hidden is kept apart.** If the project has a ground truth or parameters that code which evaluates or predicts
+  must not see, they live in one named place, and that code does not reference it. A new field in the database passes
+  the check: "who in real life sees or enters it?".
 
-## A6. Детермінованість
+## A6. Determinism
 
-- Заборонено в усьому `src/`: `DateTime.Now/UtcNow`, `Guid.NewGuid()`, `new Random()`, `Random.Shared`.
-  Час — через інжектований `TimeProvider` (або власну абстракцію годинника, якщо «зараз» треба підставляти з історії);
-  випадковість — через джерело, створене із seed конфігурації; ідентифікатори — через інжектоване джерело.
-- Кожна вибірка, від якої залежить результат, має явний `OrderBy` (у тому числі перед `First`, `Take`); порядок
-  відповіді чужого API чи SDK — не порядок.
-- Однакові входи й однаковий стан сховища → однаковий результат; це покривається тестом (T6).
-- Відповіді AI-моделі за природою недетерміновані: виклик моделі — за абстракцією на межі (C15), щоб код довкола
-  перевірявся з підставленою відповіддю.
+- Forbidden in all of `src/`: `DateTime.Now/UtcNow`, `Guid.NewGuid()`, `new Random()`, `Random.Shared`.
+  Time comes through an injected `TimeProvider` (or your own clock abstraction, if "now" has to be fed from history);
+  randomness through a source created with a seed from configuration; identifiers through an injected source.
+- Every selection that affects the result has an explicit `OrderBy` (including before `First`, `Take`); the response
+  order of another API or SDK is not an order.
+- Same inputs and same storage state → same result; this is covered by a test (T6).
+- AI model responses are non-deterministic by nature: the model call is behind an abstraction at the boundary (C15), so
+  the code around it is tested with a substituted response.
 
-## A7. На момент рішення
+## A7. As of the decision moment
 
-Втілення C20; діє там, де проєкт рахує щось на минулий момент або узгоджує події кількох сторін.
+Implements C20; applies where the project computes something as of a past moment or reconciles events of several
+parties.
 
-- Розрахунок на момент `asOf` бачить лише записи, зроблені не пізніше (`RecordedAt <= asOf`), — не дату, коли подія
-  закінчилася, якщо її внесли згодом. Правило видимості застосовується в одному місці.
-- Ту саму величину для навчання й прогнозу, для звіту й перевірки рахує один код; дублювати формули заборонено. Вибірки
-  для перевірки моделі діляться лише за часом.
-- Порядок подій кількох сторін задає спільна мітка (номер запису чи повідомлення), а не час на машині чи порядок
-  отримання. Збій між діями означає «невідомо», а не «нічого немає», і про це сказано у виводі.
+- A computation as of `asOf` sees only records made no later than that moment (`RecordedAt <= asOf`) — not the date
+  the event ended, if
+  it was entered afterwards. The visibility rule is applied in one place.
+- The same quantity for training and prediction, for report and verification, is computed by one code; duplicating
+  formulas is forbidden. Samples for model validation are split only by time.
+- The order of events of several parties is set by a common mark (record or message number), not by machine time or
+  order of receipt. A failure between actions means "unknown", not "there is nothing", and the output says so.
 
-## A8. Помилки
+## A8. Errors
 
-- Порушення бізнес-правил — `DomainException` з `ErrorCode` (енам у домені), без рядкових кодів.
-- Точки входу не мають `try-catch`. Одне місце на застосунок перетворює виняток на відповідь: middleware — на
-  `ProblemDetails` з `ErrorCode`, консоль — на повідомлення в stderr і код виходу.
-- Коди виходу — константи в одному місці й частина контракту: на них спираються скрипти.
-- `try-catch` в інших місцях — лише як межа (адаптер перекладає помилки чужої бібліотеки в `DomainException`): тіло
-  виноситься в `...CoreAsync`.
-- Застосовно, якщо є модуль `services`: помилки через gRPC — `services.md`, A8.
+- Business rule violations are `DomainException` with an `ErrorCode` (an enum in the domain), no string codes.
+- Entry points have no `try-catch`. One place per application turns an exception into a response: middleware into
+  `ProblemDetails` with `ErrorCode`, console into a message on stderr and an exit code.
+- Exit codes are constants in one place and part of the contract: scripts rely on them.
+- `try-catch` elsewhere only as a boundary (an adapter translates errors of another library into `DomainException`): the
+  body is extracted into `...CoreAsync`.
+- Applies if the `services` module is present: errors over gRPC — `services.md`, A8.
 
-## A9. Валідація
+## A9. Validation
 
-- Вхідні запити, параметри команд і конфігурацію, яку пише людина, перевіряють валідатори в теці зрізу чи підкейсу.
-  Бібліотека за замовчуванням — FluentValidation; несумісна з проєктом (Native AOT) — валідатор пишеться вручну за тим
-  самим контрактом.
-- Точки входу не роблять `if (request is null)` та інлайн-перевірок полів: вони викликають валідатор
-  (`ValidateAndThrowAsync`) до сервісу чи читання.
-- Правило, якому потрібні дані зі сховища, а не лише запит, перевіряє власник цих даних, а не валідатор точки входу.
-- Порожнє тіло запиту — звичайна відповідь «запит неправильний», а не необроблений виняток.
-- Кожен валідатор має тести.
-- Застосовно, якщо є модуль `services`: хто перевіряє — шлюз чи сервіс — `services.md`, A9.
+- Incoming requests, command parameters and configuration written by a person are checked by validators in the folder of
+  the slice or subcase. The default library is FluentValidation; if it is incompatible with the project (Native AOT),
+  the validator is written by hand to the same contract.
+- Entry points do no `if (request is null)` and no inline field checks: they call the validator
+  (`ValidateAndThrowAsync`) before the service or the read.
+- A rule that needs data from storage, not only the request, is checked by the owner of that data, not by the entry
+  point validator.
+- An empty request body is an ordinary "bad request" response, not an unhandled exception.
+- Each validator has tests.
+- Applies if the `services` module is present: who validates — gateway or service — `services.md`, A9.
 
-## A10. Конфігурація і секрети
+## A10. Configuration and secrets
 
-- Налаштування — через `IOptions<T>` з класами `*Options`; секції — `nameof(SomeOptions)`; обов'язкові значення —
-  `ValidateOnStart`. Змінні середовища — з префіксом `@@PREFIX@@_`.
-- Секрети (ключі, паролі, токени) — лише з оточення чи захищеного сховища. Їх немає в репозиторії, `appsettings*.json`,
-  аргументах командного рядка, виводі й журналі. Без обов'язкових секретів застосунок не стартує.
-- Модель із секретом перевизначає `ToString()` так, щоб він не друкував значення.
-- Порожній білий список означає «нічого не дозволено», а не «дозволено все».
-- Застосовно, якщо є модуль `services`: рядки підключення й адреси сервісів — `services.md`, A10.
+- Settings come through `IOptions<T>` with `*Options` classes; sections are `nameof(SomeOptions)`; mandatory values —
+  `ValidateOnStart`. Environment variables have the `@@PREFIX@@_` prefix.
+- Secrets (keys, passwords, tokens) come only from the environment or a protected store. They are not in the repository,
+  `appsettings*.json`, command-line arguments, output or logs. Without mandatory secrets the application does not start.
+- A model holding a secret overrides `ToString()` so that it does not print the value.
+- An empty allow list means "nothing is allowed", not "everything is allowed".
+- Applies if the `services` module is present: connection strings and service addresses — `services.md`, A10.
 
-## A11. Перевірка фізичним читанням
+## A11. Verify by physically reading
 
-- Перед зміною коду, що спирається на існуючий клас, інтерфейс, сутність, контракт чи конфігурацію, — **прочитати
-  вихідний файл**. Не проєктувати за назвами з пам'яті, індексу коду чи документації.
-- Поведінку сторонньої бібліотеки чи API перевіряти за її документацією, а не з пам'яті.
-- Кожне рішення в плані посилається на файл, який було прочитано.
-- Код, який замінюють, — джерело правил предметної області, а не зразок будови: переносять зміст, а не файли.
+- Before changing code that relies on an existing class, interface, entity, contract or configuration, **read the source
+  file**. Do not design by names from memory, the code index or documentation.
+- Check the behaviour of a third-party library or API against its documentation, not from memory.
+- Every decision in a plan refers to a file that was read.
+- Code being replaced is a source of domain rules, not a model of structure: carry over the substance, not the files.
 
-## A12. Документація разом із кодом
+## A12. Documentation together with code
 
-- Зміна домену, контракту чи команди → оновити відповідні файли `docs/` і `README.md` у тій самій зміні.
-- Завершений етап → звіт етапу в `docs/` і розділ «Поточний стан» у `CLAUDE.md`.
-- Велике проєктне рішення (схема БД, формула, контракт API, межа модуля, безпека) — спершу обговорити з людиною, потім
-  запис у журнал рішень чи ADR. Менше рішення, ухвалене за людину, — запис із позначкою «на перегляд».
+- A change of domain, contract or command → update the relevant files in `docs/` and `README.md` in the same change.
+- A finished stage → a stage report in `docs/` and the "Current state" section in `CLAUDE.md`.
+- A big design decision (database schema, formula, API contract, module boundary, security) — discuss with the user
+  first, then record it in the decision log or an ADR. A smaller decision taken on the user's behalf — an entry marked
+  «на перегляд» ("for review").
 
-## A13. gRPC між сервісами
+## A13. gRPC between services
 
-Застосовно, якщо є модуль `services`: контракти, клієнти, напрям викликів — `services.md`, A13.
+Applies if the `services` module is present: contracts, clients, call direction — `services.md`, A13.
 
-Виклик будь-якого чужого API має тайм-аут. Невідомо, чи запис дійшов, — спершу перечитати стан.
+A call to any foreign API has a timeout. If it is unknown whether a write arrived, re-read the state first.
 
-**Повтори — політика клієнта, а не код довкола виклику** (2026-12-30):
+**Retries are client policy, not code around the call** (2026-12-30):
 
-- Повтор оголошено там, де клієнта реєструють у DI. Циклу з `try-catch`, лічильника спроб із `Task.Delay` чи сервісу,
-  що повторює чужі виклики, немає.
-- Лише тимчасові збої, названі явно: HTTP 408, 429, 5xx, обрив з'єднання; gRPC `Unavailable`. Помилки перевірки, прав,
-  «не знайдено» й бізнес-правил не повторюються.
-- Лише ідемпотентне: читання або запис із ключем ідемпотентності. `AddStandardResilienceHandler` типово повторює й
-  POST, тож `Retry.DisableForUnsafeHttpMethods()`.
-- Кількість спроб скінченна, пауза зростає; числа — константи чи опції.
-- Повторює один шар: два обробники стійкості на клієнті чи повтор у викликачі поверх політики множать навантаження на
-  сервіс, якому й так погано.
-- Це не про відкладену роботу: черга, планувальник, стрічка подій (A16), чекання бази на старті й конфлікт запису в базі
-  мають свій спосіб.
+- The retry is declared where the client is registered in DI. There is no loop with `try-catch`, attempt counter with
+  `Task.Delay` or service that repeats other calls.
+- Only transient failures, named explicitly: HTTP 408, 429, 5xx, dropped connection; gRPC `Unavailable`. Validation,
+  permission, "not found" and business rule errors are not retried.
+- Only idempotent operations: a read, or a write with an idempotency key. `AddStandardResilienceHandler` by default also
+  retries POST, so `Retry.DisableForUnsafeHttpMethods()`.
+- The number of attempts is finite, the pause grows; the numbers are constants or options.
+- One layer retries: two resilience handlers on a client, or a retry in the caller on top of the policy, multiply the
+  load on a service that is already in trouble.
+- This is not about deferred work: a queue, scheduler, event feed (A16), waiting for the database at startup and a write
+  conflict in the database have their own way.
 
-## A14. Розгортання й випуск
+## A14. Deployment and release
 
-- Що робиться лише за явним словом людини — O12 ([orchestration.md](orchestration.md)).
-- Застосовно, якщо є модуль `services`: образи, порти, міграції під час випуску — `services.md`, A14.
+- What is done only on the user's explicit word — O12 ([orchestration.md](orchestration.md)).
+- Applies if the `services` module is present: images, ports, migrations during release — `services.md`, A14.
 
-## A15. Логування
+## A15. Logging
 
-- Логи — через `ILogger` з шаблонами повідомлень (`LoggerMessage`-генератор для гарячих шляхів), без інтерполяції в
-  тексті логу. Сервіс пише в stdout. Консольна команда віддає в stdout лише результат, діагностику й помилки — у stderr.
-- Заборонено логувати: паролі, токени, cookie, ключі, рядки підключення, підписані посилання, пошту й телефон, вміст
-  повідомлень і файлів, особисті дані людини. Ідентифікатори — можна. Те саме для трейсів і текстів винятків. Що ще
-  приховане в цьому проєкті, каже доповнення.
-- Застосовно, якщо є модуль `services`: телеметрія й трасування — `services.md`, A15.
+- Logs go through `ILogger` with message templates (the `LoggerMessage` generator for hot paths), without interpolation
+  in the log text. A service writes to stdout. A console command puts only the result into stdout, diagnostics and
+  errors into stderr.
+- Forbidden to log: passwords, tokens, cookies, keys, connection strings, signed links, email and phone, contents of
+  messages and files, a person's personal data. Identifiers are allowed. The same for traces and exception texts. What
+  else is hidden in this project is stated in the supplement.
+- Applies if the `services` module is present: telemetry and tracing — `services.md`, A15.
 
-## A16. Стрічка подій
+## A16. Event feed
 
-Застосовно, якщо є модуль `services`: події, outbox, обробники — `services.md`, A16.
+Applies if the `services` module is present: events, outbox, handlers — `services.md`, A16.
 
-## A17. Доступ до ендпоінтів
+## A17. Endpoint access
 
-Застосовно, якщо є вхід користувачів чи викликачів (2026-12-30).
+Applies if there is sign-in of users or callers (2026-12-30).
 
-- **Типово закрито:** політика за замовчуванням вимагає входу. Відкритий ендпоінт позначено явно (`[AllowAnonymous]`), і
-  таких небагато: стан сервісу, вхід, те, що справді публічне.
-- **Вхід — ще не право.** Чи належить об'єкт людині, перевіряє власник даних, а не лише точка входу.
-- Є ролі — назва кожної в одному місці як константа, а не рядок в атрибуті; читання й зміна — різні ролі. Новий ендпоінт
-  отримує роль у тій самій зміні.
+- **Closed by default:** the default policy requires sign-in. An open endpoint is marked explicitly
+  (`[AllowAnonymous]`), and there are few of them: service health, sign-in, what is truly public.
+- **Sign-in is not yet a right.** Whether an object belongs to the person is checked by the owner of the data, not only
+  by the entry point.
+- If there are roles, each name is a constant in one place, not a string in an attribute; reading and changing are
+  different roles. A new endpoint gets its role in the same change.
 
-## A18. Інструменти MCP
+## A18. MCP tools
 
-Застосовно, якщо проєкт сам дає інструменти AI-моделям через MCP (2026-12-30).
+Applies if the project itself gives AI models tools via MCP (2026-12-30).
 
-- Назву інструмента (`orders_search`) задано один раз, в описі; метод C# названо за S34. Інструмент — точка входу
-  зрізу: тонкий, лежить і реєструється там само (A2).
-- Опис інструмента й кожного параметра каже, навіщо він, що потрібно заздалегідь, які значення дозволено і що повернеться:
-  модель бачить лише його.
-- Помилка — зрозумілий текст, що робити далі; без стека, шляхів і секретів. Вхід перевіряє валідатор (A9), а те, що
-  повертається з чужого тексту, — дані (A5).
+- A tool name (`orders_search`) is set once, in its description; the C# method is named per S34. A tool is an entry
+  point of a slice: thin, it lives and is registered in the same place (A2).
+- The description of the tool and of each parameter says what it is for, what is needed beforehand, which values are
+  allowed and what comes back: the model sees only this.
+- An error is clear text on what to do next; no stack, paths or secrets. Input is checked by a validator (A9), and what
+  is returned from someone else's text is data (A5).

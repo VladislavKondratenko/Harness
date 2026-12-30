@@ -1,16 +1,16 @@
-"""Перевірник формату markdown-документів проєкту. Керований файл Harness: у проєкті не правити.
+"""Format checker for the project's markdown documents. Managed Harness file: do not edit in the project.
 
-Ловить те, що ламає рендер у GitHub, VS Code і застосунку Claude, хоча текст «на око» правильний:
-- MD1 — рядок таблиці має іншу кількість клітинок, ніж заголовок (найчастіше: неекранований `|` у тексті,
-  як-от `|Δ|`; у GFM `|` ділить клітинку навіть усередині `` `коду` `` — пиши `\\|`);
-- MD2 — рядок-роздільник таблиці не з `---` / `:--` / `--:` / `:-:`;
-- MD3 — таблиця одразу після абзацу без порожнього рядка (рендериться як текст);
-- MD4 — незакритий блок коду ```;
-- MD5 — пропуск рівня заголовка (`#` → `###`).
+Catches what breaks rendering in GitHub, VS Code and the Claude app although the text "looks" correct:
+- MD1 — a table row has a different number of cells than the header (most often an unescaped `|` in the text,
+  such as `|Δ|`; in GFM `|` splits a cell even inside `` `code` `` — write `\\|`);
+- MD2 — the table delimiter row is not made of `---` / `:--` / `--:` / `:-:`;
+- MD3 — a table right after a paragraph without a blank line (rendered as text);
+- MD4 — an unclosed ``` code block;
+- MD5 — a skipped heading level (`#` → `###`).
 
-Запуск з кореня репозиторію: `python tools/check_markdown.py [шляхи...] [--summary]`.
-Без шляхів перевіряє `docs/`, `.claude/` і `*.md` кореня; інші теки проєкт передає шляхами у `tools/gates.sh`.
-Лише стандартна бібліотека Python 3.10+. Код виходу: 0 — чисто, 1 — є знахідки, 2 — помилка аргументів.
+Run from the repository root: `python tools/check_markdown.py [paths...] [--summary]`.
+Without paths checks `docs/`, `.claude/` and root `*.md`; other folders the project passes as paths in `tools/gates.sh`.
+Python 3.10+ standard library only. Exit code: 0 — clean, 1 — findings, 2 — argument error.
 """
 
 import argparse
@@ -33,7 +33,7 @@ MAX_SNIPPET_LENGTH = 90
 
 @dataclass(frozen=True, slots=True)
 class Finding:
-    """Одна знахідка: файл, рядок, правило й повідомлення українською."""
+    """One finding: file, line, rule and message."""
 
     path: Path
     line: int
@@ -42,7 +42,7 @@ class Finding:
 
 
 def split_cells(row: str) -> list[str]:
-    """Ділить рядок таблиці за правилами GFM: `\\|` не ділить, крайні `|` необов'язкові."""
+    """Splits a table row by GFM rules: `\\|` does not split, the outer `|` are optional."""
     cells: list[str] = []
     current: list[str] = []
     escaped = False
@@ -67,48 +67,48 @@ def split_cells(row: str) -> list[str]:
 
 
 def is_table_row(line: str) -> bool:
-    """Рядок, схожий на рядок таблиці: починається з `|`."""
+    """A line that looks like a table row: starts with `|`."""
     return line.lstrip().startswith("|")
 
 
 def is_delimiter_row(line: str) -> bool:
-    """Рядок-роздільник під заголовком таблиці (`|---|:--:|`)."""
+    """The delimiter row under a table header (`|---|:--:|`)."""
     cells = split_cells(line)
     return bool(cells) and all(set(cell) <= set(":- ") and "-" in cell for cell in cells)
 
 
 def shorten(text: str) -> str:
-    """Обрізає рядок для повідомлення."""
+    """Truncates a line for a message."""
     text = text.strip()
     return text if len(text) <= MAX_SNIPPET_LENGTH else text[: MAX_SNIPPET_LENGTH - 1] + "…"
 
 
 def check_table(path: Path, lines: list[str], start: int) -> tuple[list[Finding], int]:
-    """Перевіряє таблицю з заголовком у рядку `start`; повертає знахідки й індекс рядка після таблиці."""
+    """Checks the table whose header is on line `start`; returns findings and the index of the line after it."""
     findings: list[Finding] = []
     header_cells = split_cells(lines[start])
     delimiter_cells = split_cells(lines[start + 1])
     if start > 0 and lines[start - 1].strip() and not is_table_row(lines[start - 1]):
-        findings.append(Finding(path, start + 1, "MD3", "перед таблицею потрібен порожній рядок"))
+        findings.append(Finding(path, start + 1, "MD3", "a blank line is required before a table"))
     if any(not DELIMITER_CELL_PATTERN.match(cell.replace(" ", "")) for cell in delimiter_cells):
-        findings.append(Finding(path, start + 2, "MD2", f"роздільник має бути з `---`: {shorten(lines[start + 1])}"))
+        findings.append(Finding(path, start + 2, "MD2", f"delimiter must be `---`: {shorten(lines[start + 1])}"))
     expected = len(header_cells)
     for index, line in enumerate([lines[start], lines[start + 1]]):
         actual = len(split_cells(line))
         if actual != expected and index == 1:
-            findings.append(Finding(path, start + 2, "MD1", f"роздільник: {actual} клітинок, заголовок: {expected}"))
+            findings.append(Finding(path, start + 2, "MD1", f"delimiter cells: {actual}, header: {expected}"))
     end = start + 2
     while end < len(lines) and is_table_row(lines[end]):
         actual = len(split_cells(lines[end]))
         if actual != expected:
-            message = f"{actual} клітинок замість {expected} (неекранований `|`?): {shorten(lines[end])}"
+            message = f"{actual} cells instead of {expected} (unescaped `|`?): {shorten(lines[end])}"
             findings.append(Finding(path, end + 1, "MD1", message))
         end += 1
     return findings, end
 
 
 def check_lines(path: Path, lines: list[str]) -> Iterator[Finding]:
-    """Усі знахідки одного документа."""
+    """All findings of one document."""
     in_fence = False
     fence_start = 0
     previous_level = 0
@@ -127,7 +127,7 @@ def check_lines(path: Path, lines: list[str]) -> Iterator[Finding]:
         if heading:
             level = len(heading.group(1))
             if previous_level and level > previous_level + 1:
-                yield Finding(path, index + 1, "MD5", f"заголовок рівня {level} після рівня {previous_level}")
+                yield Finding(path, index + 1, "MD5", f"level {level} heading after level {previous_level}")
             previous_level = level
         has_next = index + 1 < len(lines)
         if is_table_row(line) and has_next and is_delimiter_row(lines[index + 1]):
@@ -136,35 +136,35 @@ def check_lines(path: Path, lines: list[str]) -> Iterator[Finding]:
             continue
         index += 1
     if in_fence:
-        yield Finding(path, fence_start + 1, "MD4", "блок коду не закрито")
+        yield Finding(path, fence_start + 1, "MD4", "code block is not closed")
 
 
 def check_file(path: Path) -> list[Finding]:
-    """Знахідки одного файлу."""
+    """Findings of one file."""
     text = path.read_text(encoding="utf-8")
     return list(check_lines(path, text.splitlines()))
 
 
 def iterate_markdown_files(paths: Iterable[Path]) -> Iterator[Path]:
-    """Усі `*.md` у переданих файлах і каталогах, без службових каталогів."""
+    """All `*.md` in the given files and folders, without service folders."""
     for path in paths:
         if path.is_file():
             yield path
             continue
         for candidate in sorted(path.rglob("*.md")):
-            # Відносно теки: сам репозиторій може лежати у worktree, тобто в `.claude/worktrees/`.
+            # Relative to the folder: the repository may itself be in a worktree, i.e. `.claude/worktrees/`.
             if not SKIPPED_DIRECTORY_NAMES.intersection(candidate.relative_to(path).parts):
                 yield candidate
 
 
 def resolve_default_paths() -> list[Path]:
-    """Каталоги за замовчуванням і `*.md` кореня репозиторію."""
+    """Default folders and root `*.md` of the repository."""
     roots = [REPO_ROOT / name for name in DEFAULT_ROOTS if (REPO_ROOT / name).exists()]
     return [*sorted(REPO_ROOT.glob("*.md")), *roots]
 
 
 def format_finding(finding: Finding) -> str:
-    """`шлях:рядок: [правило] повідомлення` відносно кореня репозиторію."""
+    """`path:line: [rule] message` relative to the repository root."""
     try:
         shown = finding.path.resolve().relative_to(REPO_ROOT)
     except ValueError:
@@ -173,16 +173,16 @@ def format_finding(finding: Finding) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Точка входу CLI."""
+    """CLI entry point."""
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Перевірка формату markdown (таблиці, блоки коду, заголовки).")
-    parser.add_argument("paths", nargs="*", type=Path, help="файли або каталоги; без них — типові каталоги")
-    parser.add_argument("--summary", action="store_true", help="лише кількість знахідок за файлами")
+    parser = argparse.ArgumentParser(description="Markdown format check (tables, code blocks, headings).")
+    parser.add_argument("paths", nargs="*", type=Path, help="files or folders; without them — default folders")
+    parser.add_argument("--summary", action="store_true", help="only finding counts per file")
     arguments = parser.parse_args(argv)
     missing = [path for path in arguments.paths if not path.exists()]
     if missing:
-        print(f"Немає шляхів: {', '.join(map(str, missing))}", file=sys.stderr)
+        print(f"Paths not found: {', '.join(map(str, missing))}", file=sys.stderr)
         return 2
     paths = arguments.paths or resolve_default_paths()
     findings = [finding for path in iterate_markdown_files(paths) for finding in check_file(path)]
@@ -195,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         for finding in findings:
             print(format_finding(finding))
-    print(f"Знахідок: {len(findings)}", file=sys.stderr)
+    print(f"Total findings: {len(findings)}", file=sys.stderr)
     return 1 if findings else 0
 
 

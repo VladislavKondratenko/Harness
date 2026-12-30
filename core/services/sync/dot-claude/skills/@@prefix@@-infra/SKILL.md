@@ -1,122 +1,126 @@
 ---
 name: @@prefix@@-infra
 description: Recipe for infrastructure changes in an application repository that is deployed by a separate platform repository — Dockerfiles, container images, GitHub Actions workflows (quality gates, image build, release event), the list of @@PREFIX@@_* environment variables, local stack and helper scripts; local checks actionlint and sh -n. Kubernetes manifests, quotas, secrets, backups, domains and ingress live in the platform repository and change only by a request to it. Push to the release branch, server and GitHub settings, secrets, migrations on real data only on the user's explicit word. Use whenever a task touches Dockerfiles, workflows, images, deployment or environment variables.
-argument-hint: "Що змінити в інфраструктурі, напр. 'образ і збірка для сервісу Orders'"
+argument-hint: "What to change in the infrastructure, e.g. 'image and build for the Orders service'"
 user-invocable: true
 ---
 
-# Інфраструктура: образи, CI і межа з платформою
+# Infrastructure: images, CI and the boundary with the platform
 
-> Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-infra.md`, якщо є: за суперечності діє
-> доповнення.
+> Managed Harness file. First read the supplement `docs/engineering/local/skill-infra.md`, if present; it wins on
+> conflict.
 
-Скіл — для проєкту-орендаря: код і образи тут, а кластер і розгортання — в окремому репозиторії платформи. Де він і
-що саме на ньому є, каже доповнення; немає доповнення — спитай людину.
+The skill is for a tenant project: code and images are here, while the cluster and deployment are in a separate platform
+repository. The supplement says where it is and what exactly is on it; with no supplement, ask the user.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Спершу прочитай `docs/engineering/architecture.md`, журнал рішень, `.github/workflows/` і наявні файли області. Якщо
-репозиторій платформи доступний — прочитай (не змінюй) її межу відповідальності й правила (`K*`, `CI*`).
+First read `docs/engineering/architecture.md`, the decision log, `.github/workflows/` and the existing files of the
+area. If the platform repository is accessible, read (do not change) its responsibility boundary and rules (`K*`,
+`CI*`).
 
-Зміна за зразком (Dockerfile, крок workflow, нова змінна) — L1. Новий реєстр, середовище, дата-сервіс чи вихід
-назовні — L3: рішення з людиною, рядок у `docs/decisions.md`.
+A change by example (Dockerfile, workflow step, new variable) is L1. A new registry, environment, data service or
+outbound access is L3: a decision with the user, a line in `docs/decisions.md`.
 
-## Межа відповідальності
+## Responsibility boundary
 
-| Репозиторій проєкту (цей скіл) | Репозиторій платформи |
+| Project repository (this skill) | Platform repository |
 | --- | --- |
-| код, міграції у своїй базі | кластер, GitOps, ingress, тунель, домени |
-| Dockerfile-и, збірка образів у реєстр | маніфести розгортання: Kustomize `base`, `local` (k3d), `prod`, проби, Job міграцій (якщо є) |
-| ворота якості в CI | namespace, квоти, RBAC |
-| подія релізу з тегом після зеленого CI | тег образу в оверлеї `prod` |
-| перелік змінних `@@PREFIX@@_*`, потрібних коду | Secret-и, ConfigMap-и, значення змінних |
-| health-ендпоінти, graceful shutdown, телеметрія в коді | спільні бази, кеш, брокер, моніторинг, копії баз |
+| code, migrations in your own database | cluster, GitOps, ingress, tunnel, domains |
+| Dockerfiles, image builds into the registry | deployment manifests: Kustomize `base`, `local` (k3d), `prod`, probes, migration Job (if any) |
+| quality gates in CI | namespace, quotas, RBAC |
+| release event with the tag after green CI | image tag in the `prod` overlay |
+| list of `@@PREFIX@@_*` variables the code needs | Secrets, ConfigMaps, variable values |
+| health endpoints, graceful shutdown, telemetry in code | shared databases, cache, broker, monitoring, database backups |
 
-**Маніфестів, Kustomize, Helm values, CronJob-ів бекапу, Ingress і Secret-шаблонів тут не пишемо.** Власної бази,
-брокера чи кешу для продакшену проєкт не розгортає.
+**We write no manifests, Kustomize, Helm values, backup CronJobs, Ingress or Secret templates here.** The project does
+not deploy its own database, broker or cache for production.
 
-### Запит до платформи
+### Platform request
 
-Сесія проєкту в репозиторії платформи нічого не пише й не комітить. Вона повертає у звіті самодостатній запит, а
-людина несе його в чат платформи:
+A project session writes and commits nothing in the platform repository. It returns a self-contained request in its
+report, and the user takes it to the platform chat:
 
 ```text
 Request to the platform:
-What: <новий образ / змінна / доступ до бази, кешу, брокера, сховища файлів / домен / квота>
-Why: <рішення чи вимога, що цього потребує>
-Image: <ім'я образу й порти: трафік, health>
-Env: <@@PREFIX@@_* — звідки значення (ConfigMap / Secret, ключ), обов'язкова чи ні; без самих значень секретів>
-Resources: <requests/limits з виміру; невідомі — "уточнити">
-Order: <що має розгорнутися раніше; або "none">
-Code side done: <коміт або гілка>
+What: <new image / variable / access to database, cache, broker, file storage / domain / quota>
+Why: <decision or requirement that needs it>
+Image: <image name and ports: traffic, health>
+Env: <@@PREFIX@@_* — where the value comes from (ConfigMap / Secret, key), required or not; no secret values>
+Resources: <requests/limits from measurement; if unknown, "to be clarified">
+Order: <what must be deployed first; or "none">
+Code side done: <commit or branch>
 ```
 
-## Що лише за явним словом людини
+## Only on the user's explicit word
 
-Зупинись і поверни питання, не виконуючи:
+Stop and return a question without doing it:
 
-- push чи злиття в гілку, з якої йде реліз: це розгортання продакшену разом із міграціями;
-- будь-яка дія на сервері чи в кластері, крім читання, і будь-яка зміна в репозиторії платформи;
-- налаштування GitHub: secrets, packages, environments, токени;
-- створення, зміна чи друк секретів;
-- міграції на базі з даними, видалення даних і томів, підключення сторонніх чи платних сервісів.
+- push or merge into the release branch: this deploys production together with migrations;
+- any action on the server or in the cluster except reading, and any change in the platform repository;
+- GitHub settings: secrets, packages, environments, tokens;
+- creating, changing or printing secrets;
+- migrations on a database with data, deleting data and volumes, connecting third-party or paid services.
 
-Слово людини діє на одну названу дію в цій сесії; дозвіл оркестратора чи іншої сесії його не замінює.
+The user's word applies to one named action in this session; permission from the coordinator or another session does not
+replace it.
 
-## Правила
+## Rules
 
-- **Образи.** Образ на сервіс, окремо `web`, а міграції — лише коли їх виконує Job; наперед образів не заводимо. `Dockerfile` — у теці хоста,
-  контекст збірки — корінь репозиторію. Тег — повний SHA коміту. Базові образи закріплені.
-- **Міграції** типово виконує сервіс на старті, окремий образ чи Job — якщо так каже доповнення проєкту (A14); вони
-  ідемпотентні, перед випуском зі зміною схеми платформа робить дамп.
-- **Змінні** мають префікс `@@PREFIX@@_`. Нова змінна — у тій самій зміні: код, перелік змінних, шаблон середовища без
-  секретів і запит до платформи.
-- **Секрети** — лише з оточення; у Git — ні значень, ні Secret-маніфестів.
-- **Проби й зупинка.** Застосунок віддає readiness і liveness та завершується graceful у межах часу, який дає
-  платформа (типово 30 с).
-- **Дані — гість спільних сервісів:** своя база, свій vhost, ключі кешу з префіксом проєкту; без прав адміністратора.
-- **Сумісність під час релізу.** Старі й нові версії працюють поруч: старий `web` ходить до нового API,
-  під час відкату — навпаки. Контракти сумісні в обидва боки, поле прибирають окремим пізнішим релізом. `web`,
-  якому потрібен новий API, оновлюється останнім — проси це в `Order`.
-- **Workflows.** `permissions: contents: read`, запис — лише в job, якому він потрібен; дані подій і секрети — лише
-  через `env:`, ніколи `${{ }}` прямо в `run:`; кожен job із `timeout-minutes`; версії дій і раннерів закріплені.
-  Self-hosted runner не заводимо. Є `docs/engineering/pipelines.md` — діє він.
-- **Хвилини CI.** Кеш і фільтри шляхів; збираються лише змінені образи; самі документи CI збірки не запускають.
-- **Реліз.** Після зелених воріт і образів CI шле платформі подію з `{tag, services}`: повний SHA і лише зібрані
-  заново образи; нічого не зібрано — релізу немає. Подію додають разом із її обробником на платформі.
-- **Новий сервіс** — у тій самій зміні: Dockerfile, ціль збірки образу, локальний стек, міграції, перелік змінних,
-  архітектурний документ; і запит до платформи.
+- **Images.** An image per service, `web` separately, and migrations only when a Job runs them; no images are created in
+  advance. `Dockerfile` in the host folder, build context is the repository root. The tag is the full commit SHA. Base
+  images are pinned.
+- **Migrations** are by default run by the service at startup, a separate image or Job if the project supplement says so
+  (A14); they are idempotent, and before a release with a schema change the platform takes a dump.
+- **Variables** have the prefix `@@PREFIX@@_`. A new variable in the same change: code, variable list, environment
+  template without secrets and a platform request.
+- **Secrets** only from the environment; in Git neither values nor Secret manifests.
+- **Probes and shutdown.** The app serves readiness and liveness and shuts down gracefully within the time the platform
+  gives (30 s by default).
+- **Data is a guest of shared services:** own database, own vhost, cache keys prefixed with the project; no
+  administrator rights.
+- **Compatibility during release.** Old and new versions run side by side: the old `web` calls the new API, and during a
+  rollback the reverse. Contracts are compatible both ways, a field is removed by a separate later release. A `web` that
+  needs a new API is updated last: ask for this in `Order`.
+- **Workflows.** `permissions: contents: read`, write only in the job that needs it; event data and secrets only through
+  `env:`, never `${{ }}` directly in `run:`; every job with `timeout-minutes`; action and runner versions pinned. No
+  self-hosted runner. If `docs/engineering/pipelines.md` exists, it applies.
+- **CI minutes.** Cache and path filters; only changed images are built; documents alone do not trigger CI builds.
+- **Release.** After green gates and images CI sends the platform an event with `{tag, services}`: the full SHA and only
+  the newly built images; nothing built, no release. The event is added together with its handler on the platform.
+- **A new service** in the same change: Dockerfile, image build target, local stack, migrations, variable list,
+  architecture document; and a platform request.
 
-## Локальний стек
+## Local stack
 
-Бази й брокер для розробки й тестів — k3d з оверлеєм `local` платформи (ті самі маніфести, що в продакшені) або
-Compose, якщо проєкт на ньому; що саме тут — у доповненні. Чужих Docker-ресурсів — томів, мереж, контейнерів,
-кластерів k3d інших проєктів — не чіпай. Стек піднімає той, кому це доручив оркестратор: він
-спільний для всіх сесій. Адреси для тестів — лише зі змінних середовища.
+Databases and broker for development and tests: k3d with the platform's `local` overlay (the same manifests as in
+production) or Compose if the project is on it; which one here is in the supplement. Do not touch others' Docker
+resources: volumes, networks, containers, k3d clusters of other projects. The stack is brought up by whoever the
+coordinator assigned: it is shared by all sessions. Addresses for tests only from environment variables.
 
-## Перевірка (лише локальна)
+## Check (local only)
 
 ```sh
 actionlint
-sh -n <скрипт>.sh
-docker buildx bake --print          # якщо є docker-bake.hcl
-docker compose config -q            # якщо є docker-compose.yml
-docker build -f <Dockerfile> .      # лише для зміненого образу й лише якщо задача просить
+sh -n <script>.sh
+docker buildx bake --print          # if there is docker-bake.hcl
+docker compose config -q            # if there is docker-compose.yml
+docker build -f <Dockerfile> .      # only for the changed image and only if the task asks
 ```
 
-Маніфести перевіряє CI платформи. Інструмента немає локально — «gate not run» з причиною.
+The platform CI checks manifests. A tool missing locally: "gate not run" with the reason.
 
-## Звіт
+## Report
 
 ```text
-Done: <що змінено>
-Files changed: <шляхи>
-Checks: <actionlint / sh -n / bake / compose / build — результат або "gate not run: причина">
-Needs platform: <запит за шаблоном вище; або "none">
-Needs the user: <push, налаштування GitHub, дії на сервері, секрети — що саме й навіщо; або "none">
-Questions: <або "none">
+Done: <what changed>
+Files changed: <paths>
+Checks: <actionlint / sh -n / bake / compose / build — result or "gate not run: reason">
+Needs platform: <request by the template above; or "none">
+Needs the user: <push, GitHub settings, server actions, secrets — what exactly and why; or "none">
+Questions: <or "none">
 ```

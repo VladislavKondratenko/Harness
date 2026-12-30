@@ -6,12 +6,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CSharpStyleCheck.Checks;
 
-/// <summary>S26 (евристика): суцільне тіло без розривів або порожній рядок після кожної інструкції.</summary>
+/// <summary>S26 (heuristic): a solid body without breaks, or a blank line after every statement.</summary>
 internal sealed class LogicalSectionCheck : IStyleCheck
 {
     private const string Rule = "S26";
     private const int MinSolidStatements = 8;
-    // Шість, а не чотири: тест із чотирьох-п'яти рядків, де Arrange / Act / Assert стоять окремо (T4), — норма.
+    // Six, not four: a four-to-five line test where Arrange / Act / Assert stand apart (T4) is normal.
     private const int MinScatteredStatements = 6;
 
     public IEnumerable<Finding> Check(SourceFile file)
@@ -39,12 +39,12 @@ internal sealed class LogicalSectionCheck : IStyleCheck
         List<bool> gaps = FindBlankGaps(file, statements);
         if (statements.Count >= MinSolidStatements && gaps.Contains(true) is false)
         {
-            return $"(евристика) `{function.Name}` має {statements.Count} інструкцій без жодного порожнього рядка між ділянками";
+            return $"(heuristic) `{function.Name}` has {statements.Count} statements without a single blank line between sections";
         }
 
         if (statements.Count >= MinScatteredStatements && gaps.All(gap => gap))
         {
-            return $"(евристика) `{function.Name}` має порожній рядок після кожної з {statements.Count} інструкцій";
+            return $"(heuristic) `{function.Name}` has a blank line after each of its {statements.Count} statements";
         }
 
         return null;

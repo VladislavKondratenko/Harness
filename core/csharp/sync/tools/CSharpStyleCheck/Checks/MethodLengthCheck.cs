@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace CSharpStyleCheck.Checks;
 
-/// <summary>S11: метод довший за 30 рядків; довжина — від рядка сигнатури до закривної дужки включно.</summary>
+/// <summary>S11: a method over 30 lines; length runs from the signature line to the closing brace, inclusive.</summary>
 internal sealed class MethodLengthCheck : IStyleCheck
 {
     private const string Rule = "S11";
@@ -20,7 +20,7 @@ internal sealed class MethodLengthCheck : IStyleCheck
             int lineCount = CountLines(file, function);
             if (lineCount > MaxLines)
             {
-                string message = $"метод `{function.Name}` має {lineCount} рядків, ліміт {MaxLines}";
+                string message = $"method `{function.Name}` has {lineCount} lines, limit is {MaxLines}";
                 yield return file.CreateFinding(function.Anchor, Rule, message);
             }
         }

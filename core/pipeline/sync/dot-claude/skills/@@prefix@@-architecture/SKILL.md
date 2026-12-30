@@ -1,44 +1,46 @@
 ---
 name: @@prefix@@-architecture
 description: Design or revise the system architecture from agreed feature intents — system context, components and services, data ownership, external integrations, contracts between roadmap tracks (K-NNN), architecture decision records (ADR-NNN) and the traceability matrix F-NNN → components. Second stage of the documentation pipeline; also confirms or replaces the shared baseline in docs/engineering/architecture.md. Use after intents are agreed, when a new intent does not fit the current architecture, or when asked to forecast the architecture.
-argument-hint: "Обсяг, напр. 'вся система за F-001..F-008' або 'ADR: вибір платіжного провайдера'"
+argument-hint: "Scope, e.g. 'вся система за F-001..F-008' or 'ADR: вибір платіжного провайдера'"
 user-invocable: true
 ---
 
-# Архітектура (етап 2 конвеєра)
+# Architecture (pipeline stage 2)
 
-Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-architecture.md`, якщо є: за суперечності
-діє воно.
+Managed Harness file. First read the supplement `docs/engineering/local/skill-architecture.md`, if present; it wins on
+conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Правила конвеєра — `docs/engineering/documentation.md` (`DOC*`). Вхід етапу — наміри зі статусом `узгоджено`. Правила
-коду — `docs/engineering/architecture.md` (`A*`), якщо є: спільна стартова база. Цей етап або підтверджує її пункти, або
-замінює їх для проєкту через ADR.
+Pipeline rules: `docs/engineering/documentation.md` (`DOC*`). The stage input is intents with status `узгоджено`. Code
+rules: `docs/engineering/architecture.md` (`A*`), if present: the shared starting baseline. This stage either confirms
+its items or replaces them for the project through an ADR.
 
-## 1. Головний чат: обсяг і питання
+## 1. Main chat: scope and questions
 
-1. Перелік `F-NNN` в обсязі; наміри зі статусом `чернетка` в обсяг не беруться (або спершу погодити).
-2. Великі рішення обговорити з людиною до запуску агентів: межі сервісів, модель даних, зовнішні постачальники (зокрема
-   моделі AI), де лежать особисті дані, автентифікація, офлайн і мобільні клієнти, де це розгорнуто.
-3. Розкласти на документи: один агент — один файл.
+1. The list of `F-NNN` in scope; intents with status `чернетка` are not taken into scope (or approve them first).
+2. Discuss big decisions with the user before launching agents: service boundaries, data model, external vendors
+   (including AI models), where personal data lives, authentication, offline and mobile clients, where it is deployed.
+3. Split into documents: one agent, one file.
 
-## 2. Документи `docs/architecture/`
+## 2. Documents in `docs/architecture/`
 
-| Файл | Зміст |
+The documents are written in Ukrainian.
+
+| File | Content |
 | --- | --- |
-| `README.md` | карта документів, статуси, що підтверджено зі спільної бази |
-| `00-overview.md` | контекст системи (C4, рівні 1–2): користувачі, клієнти, сервіси, зовнішні системи |
-| `NN-<topic>.md` | одна тема: сервіс чи модуль, дані й приватність, клієнти й API, автентифікація … |
-| `contracts.md` | реєстр контрактів `K-NNN`: що, власник, споживачі, де лежить артефакт |
-| `traceability.md` | матриця `F-NNN → компоненти → контракти → треки` |
-| `adr/ADR-NNN-<slug>.md` | одне рішення: контекст, варіанти, рішення, наслідки |
+| `README.md` | map of documents, statuses, what is confirmed from the shared baseline |
+| `00-overview.md` | system context (C4, levels 1–2): users, clients, services, external systems |
+| `NN-<topic>.md` | one topic: a service or module, data and privacy, clients and API, authentication … |
+| `contracts.md` | register of `K-NNN` contracts: what, owner, consumers, where the artifact lives |
+| `traceability.md` | matrix `F-NNN → components → contracts → tracks` |
+| `adr/ADR-NNN-<slug>.md` | one decision: context, options, decision, consequences |
 
-Діаграми — Mermaid. Шаблон тематичного документа:
+Diagrams are Mermaid. Template of a topic document:
 
 ```markdown
 # <Тема>
@@ -55,7 +57,7 @@ $ARGUMENTS
 ## Відкриті питання
 ```
 
-Шаблон ADR:
+ADR template:
 
 ```markdown
 # ADR-NNN. <Рішення>
@@ -68,16 +70,19 @@ $ARGUMENTS
 ## Наслідки (які правила змінює, які треки зачіпає)
 ```
 
-## 3. Агенти `@@prefix@@-architecture-writer`
+## 3. `@@prefix@@-architecture-writer` agents
 
-Постановка: файл, обсяг `F-NNN`, вже прийняті рішення (описати без альтернатив), що винести у «Відкриті питання».
-Незалежні теми — паралельно; `contracts.md` і `traceability.md` після них зводить один агент або головний чат (DOC5).
+Brief: file, `F-NNN` scope, decisions already made (describe without alternatives), what to put in «Відкриті питання».
+Independent topics in parallel; after them one agent or the main chat compiles `contracts.md` and `traceability.md`
+(DOC5).
 
-## 4. Після агентів (головний чат)
+## 4. After the agents (main chat)
 
-1. Звести суперечності між темами за звітами: межі даних, дублі відповідальності, контракт без власника.
-2. ADR зі статусом `запропоновано` — людині на рішення; зачіпає чужий трек — і його власникові.
-3. Прийнятий ADR, що змінює спільне правило, — доповнення в `docs/engineering/local/` тим самим комітом: керованого
-   файлу не правити.
-4. Наміри в обсязі — статус `в архітектурі`.
-5. `python tools/check_markdown.py docs/architecture` — 0 знахідок.
+1. Resolve contradictions between topics from the reports: data boundaries, duplicated responsibility, a contract
+   without an owner.
+2. ADRs with status `запропоновано` go to the user for a decision; if one touches someone else's track, to its owner
+   too.
+3. An accepted ADR that changes a shared rule: a supplement in `docs/engineering/local/` in the same commit: do not edit
+   the managed file.
+4. Intents in scope: status `в архітектурі`.
+5. `python tools/check_markdown.py docs/architecture`: 0 findings.

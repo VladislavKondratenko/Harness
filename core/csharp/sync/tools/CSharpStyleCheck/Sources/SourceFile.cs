@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace CSharpStyleCheck.Sources;
 
-/// <summary>Розібраний файл: дерево, шлях для виводу і зручні операції з рядками.</summary>
+/// <summary>A parsed file: tree, output path and convenient line operations.</summary>
 internal sealed class SourceFile
 {
     private readonly SyntaxTree _tree;

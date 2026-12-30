@@ -5,25 +5,26 @@ argument-hint: "What to implement (task, stage step, or bug)"
 user-invocable: true
 ---
 
-# Реалізація зміни
+# Implementing a change
 
-> Керований файл Harness. Спершу прочитай `docs/engineering/local/skill-implement.md`, якщо є: за суперечності діє
-> доповнення.
+> Managed Harness file. First read the supplement `docs/engineering/local/skill-implement.md`, if present; it wins on
+> conflict.
 
-## Вхід
+## Input
 
 ```text
 $ARGUMENTS
 ```
 
-Ти — координатор. У головному чаті пиши сам лише дрібне (1–3 файли), у підсесії — і одну зв'язну одиницю до ~10 файлів
-одного модуля чи сторінки (O3). Дві й більше незалежні одиниці або великий обсяг читання — агентам.
+You are the coordinator. In the main chat write yourself only small things (1–3 files), in a sub-session also one
+coherent unit of up to ~10 files of one module or page (O3). Two or more independent units or a large volume of reading
+go to agents.
 
-## 1. Стек і правила
+## 1. Stack and rules
 
-Мову визначають файли, яких торкається зміна. Виконавець діє, якщо такий агент є в `.claude/agents/`:
+The language is set by the files the change touches. An implementer works if such an agent is in `.claude/agents/`:
 
-| Файли | Виконавець | Правила в `docs/engineering/` |
+| Files | Implementer | Rules in `docs/engineering/` |
 | --- | --- | --- |
 | `*.cs`, `*.csproj`, `*.proto` | `@@prefix@@-implementer` | `architecture.md`, `code-style-csharp.md`, `services.md` |
 | `*.ts`, `*.tsx`, `*.css` (`web/`) | `@@prefix@@-web-implementer` | `code-style-react.md` |
@@ -31,123 +32,135 @@ $ARGUMENTS
 | `*.rs` | `@@prefix@@-rust-implementer` | `code-style-rust.md` |
 | `*.kt`, `*.swift` (`mobile/`) | `@@prefix@@-mobile-implementer` | `code-style-mobile.md` |
 
-- Прочитай щоразу: `CLAUDE.md`, `code-principles.md`, правила лише зачеплених мов і їхні доповнення з `local/`.
-  Є опис фічі чи кроку в `docs/` — код реалізує узгоджене там, а не вигадане.
-- Агента для мови немає — пиши сам за правилами мови. Немає й правил — спитай людину: нова мова — рішення про
-  архітектуру.
-- Не вирішено, якою мовою робити, — теж питання людині.
-- Dockerfile, compose, workflow — скіл `@@prefix@@-infra`, маніфести кластера — `@@prefix@@-k3s`, якщо вони є.
-- Привести наявний C# до правил без зміни поведінки — скіл `@@prefix@@-refactor`, якщо він є.
+- Read every time: `CLAUDE.md`, `code-principles.md`, the rules of only the touched languages and their supplements
+  from `local/`. If there is a feature or step description in `docs/`, the code implements what is agreed there, not
+  what is invented.
+- No agent for the language: write yourself by the language rules. No rules either: ask the user: a new language is an
+  architecture decision.
+- Not decided which language to use: also a question to the user.
+- Dockerfile, compose, workflow: the `@@prefix@@-infra` skill, cluster manifests: `@@prefix@@-k3s`, if present.
+- To bring existing C# to the rules without behavior change: the `@@prefix@@-refactor` skill, if present.
 
-**Видима зміна інтерфейсу** (нова сторінка, панель, графік, розкладка, стан екрана) — через скіл `@@prefix@@-design`,
-якщо він є: спершу бриф із критеріями `UI*`, потім код, після воріт і рев'ю коду — дизайн-рев'ю на справжньому екрані.
-Мала зміна в наявному зразку (поле, кнопка, колонка) — без брифу; скільки дизайну на який розмір — O10. Бриф потребує нових даних API — спершу згода
-людини на контракт, далі контракт, потім екран.
+**A visible interface change** (new page, panel, chart, layout, screen state) goes through the `@@prefix@@-design`
+skill, if present: first a design brief with `UI*` criteria, then code, after gates and code review a design review on
+the real screen. A small change in an existing example (field, button, column) needs no design brief; how much design
+for which size: O10. The design brief needs new API data: first the user's consent to the contract, then the contract,
+then the screen.
 
-## 2. Чи можна починати
+## 2. Whether to start
 
-Зупинись і спитай людину, якщо задача:
+Stop and ask the user if the task:
 
-- вводить чи змінює правило предметної області (формулу, категорію, розрахунок), якого немає в документах;
-- нетривіально міняє схему БД, переносить дані між модулями чи послаблює безпеку;
-- несумісно змінює контракт (`.proto`, API, формат повідомлень, коди виходу) або вводить нову залежність між сервісами: один
-  уперше викликає другий (A13);
-- потребує нової залежності, дозволу системи, нового проєкту чи модуля поза узгодженою структурою;
-- суперечить правилу — запропонуй виняток або зміну правила.
+- introduces or changes a domain rule (formula, category, calculation) not in the documents;
+- changes the DB schema non-trivially, moves data between modules or weakens security;
+- changes a contract incompatibly (`.proto`, API, message format, exit codes) or introduces a new dependency between
+  services: one calls another for the first time (A13);
+- needs a new dependency, system permission, new project or module outside the agreed structure;
+- contradicts a rule: propose an exception or a change of the rule.
 
-## 3. Фізичне читання (A11)
+## 3. Physical reading (A11)
 
-Знайди всі файли зміни: контракти і їхніх споживачів, моделі, інтерфейси, реєстрації, тести. Шукай `Grep`/`Glob`, читай
-точково (`Read` з `offset`/`limit`). План — лише з прочитаного, а не з назв. Те, на що спиратимуться кілька агентів
-(сигнатури, текст контракту, рішення), випиши в «Прочитані факти», щоб кожен не читав це сам.
+Find all files of the change: contracts and their consumers, models, interfaces, registrations, tests. Search with
+`Grep`/`Glob`, read selectively (`Read` with `offset`/`limit`). Plan only from what was read, not from names. What
+several agents will rely on (signatures, contract text, decisions) write in "Facts read", so that each does not read it
+itself.
 
-## 4. План одиниць (O9)
+## 4. Unit plan (O9)
 
-- **Одиниця** — пов'язані файли однієї мови й одного модуля (сервісу, пакета, сторінки), що не перетинаються з іншими
-  одиницями. 10–20 файлів разом із тестами, кінцевий контекст ≤ ~200k. Понад 25 файлів — розбий; менше ~5 у тій самій
-  області — об'єднай: старт агента коштує 60–80k.
-- «Гарячі» спільні файли (реєстрації, точка входу, файли проєкту й залежностей) — в одній одиниці хвилі або правиш сам.
-- Інтеграційні й наскрізні тести — окремі одиниці за областями, із сигнатурами тестової інфраструктури у фактах.
-- **Порядок хвиль — від контракту до споживача.** Контракт — окрема одиниця першої хвилі; один контракт не пишуть двоє.
-  1. контракт (`.proto`, нова стрілка викликів — рядок у A13);
-  2. власник даних: домен → сховище й міграція → точка входу; інші споживачі контракту — паралельно, якщо файли різні;
-  3. шлюз або HTTP API;
-  4. **ти сам**: збірка API, що пише `openapi/`, і генерація типів клієнта; згенерованого руками не правлять;
-  5. `web/`, `mobile/`, інші клієнти; далі наскрізні тести й документи.
-- Клієнт не стартує до кроку 4. Бракує ендпоінта чи поля — агент повертає «API needs» чи «Contract needs», а ти ставиш
-  задачу власникові контракту й повторюєш кроки 1–4.
-- У хвилі до 4 одиниць. «gates allowed» — лише одній на кожен спільний інструмент збірки (`obj/`, `node_modules/`,
-  `.venv/`, Gradle), решті — «no gates»: паралельні запуски псують одне одному файли.
-- Рецепти для агента, якщо такі скіли є: нова сутність — `@@prefix@@-add-entity`, RPC чи клієнт gRPC —
+- **A unit** is related files of one language and one module (service, package, page) not overlapping other units.
+  10–20 files including tests, final context ≤ ~200k. Over 25 files: split; under ~5 in the same area: merge: an agent
+  start costs 60–80k.
+- "Hot" shared files (registrations, entry point, project and dependency files) go in one unit of the wave, or you edit
+  them yourself.
+- Integration and end-to-end tests are separate units by area, with test infrastructure signatures in the facts.
+- **Wave order runs from contract to consumer.** The contract is a separate unit of the first wave; two do not write
+  one contract.
+  1. contract (`.proto`, a new call arrow is a line in A13);
+  2. data owner: domain → repository and migration → entry point; other contract consumers in parallel if the files
+     differ;
+  3. gateway or HTTP API;
+  4. **you yourself**: build of the API that writes `openapi/`, and generation of client types; the generated is not
+     edited by hand;
+  5. `web/`, `mobile/`, other clients; then end-to-end tests and documents.
+- The client does not start before step 4. An endpoint or field is missing: the agent returns "API needs" or "Contract
+  needs", and you give the task to the contract owner and repeat steps 1–4.
+- Up to 4 units in a wave. "gates allowed" only to one per each shared build tool (`obj/`, `node_modules/`, `.venv/`,
+  Gradle), the others "no gates": parallel runs corrupt each other's files.
+- Recipes for an agent, if such skills exist: a new entity is `@@prefix@@-add-entity`, an RPC or gRPC client is
   `@@prefix@@-add-grpc-contract`.
-- Покажи план таблицею (хвиля, одиниця, файли, рівень, рев'ю) і продовжуй без очікування.
+- Show the plan as a table (wave, unit, files, level, review) and continue without waiting.
 
-## 5. Запуск агентів
+## 5. Launching agents
 
-Усі агенти хвилі — в одному повідомленні. Типова одиниця — на Sonnet. `model: opus` — лише з рядком «Opus, бо …» (O2):
-алгоритм зі станом, нетривіальні обчислення, міграція наявних даних, базовий потік даних чи тема застосунку.
-«Складно» і «про всяк випадок» — не причини.
+All agents of a wave in one message. A typical unit is on Sonnet. `model: opus` only with a line "Opus because: …"
+(O2): stateful algorithm, non-trivial computations, migration of existing data, basic data flow or application theme.
+"It is complex" and "just in case" are not reasons.
 
 ```text
-Задача: <що зробити, 2–5 речень, з номерами правил>
-Модуль: <сервіс, пакет чи застосунок — рівно один>
-Файли: <шляхи, які можна створювати й змінювати>
-Прочитані факти: <сигнатури, назви типів і методів, рішення, зразок сусіднього файла>
-Не чіпати: <межі одиниці>
-Ворота: gates allowed | no gates; суфікс каталогу артефактів: <a, b, …>   (суфікс — для паралельних C#-агентів)
-Тести: <які написати чи оновити>
-Дизайн: <шлях до брифу; критерії UI… обов'язкові>          (лише для видимої зміни)
-Opus, бо: <причина>                                        (лише якщо model: opus)
+Task: <what to do, 2–5 sentences, with rule numbers>
+Module: <service, package or application: exactly one>
+Files: <paths that may be created and changed>
+Facts read: <signatures, type and method names, decisions, example of a neighboring file>
+Do not touch: <unit boundaries>
+Gates: gates allowed | no gates; artifacts folder suffix: <a, b, …>   (suffix: for parallel C# agents)
+Tests: <which to write or update>
+Design: <path to the design brief; UI… criteria mandatory>          (only for a visible change)
+Opus because: <reason>                                              (only if model: opus)
 ```
 
-Для клієнта API у фактах дай шлях до згенерованих типів і потрібні ендпоінти. Правил своїми словами не переказуй: пиши
-номери.
+For an API client give in the facts the path to the generated types and the needed endpoints. Do not retell rules in
+your own words: write the numbers.
 
-## 6. Ворота хвилі
+## 6. Wave gates
 
-- Між хвилями й виправленнями — вибіркові `sh tools/gates.sh`; повні `sh tools/gates.sh --full` — один раз на
-  остаточному коді: після рев'ю й виправлень, перед звітом (O10). Скрипта немає або він мови не знає — «Ворота якості» з файла стилю мови.
-- Звіт агента — твердження, а не доказ: ворота запускаєш ти. Команду, довшу за 5 хвилин, запускай у фоні й сам, а не
-  через агента. Довгий вивід — у файл, читати `grep` і хвіст.
-- 0 помилок, жодного нового попередження проти стану до зміни. Червоне — виправити до наступної хвилі.
-- Конфігурації, правил і тестів заради воріт не послаблюй; згенерований файл не оновлюй наосліп, якщо контракт не
-  мінявся.
-- «Ворота зелені» — лише про повні. Пропущене чи незапущене так і називай.
+- Between waves and fixes selective `sh tools/gates.sh`; full `sh tools/gates.sh --full` once on the final code: after
+  review and fixes, before the report (O10). No script or it does not know the language: "Quality gates" of the
+  language style file.
+- An agent's report is a claim, not proof: you run the gates. A command longer than 5 minutes you run in the background
+  and yourself, not through an agent. Long output goes to a file, read with `grep` and the tail.
+- 0 errors, not a single new warning against the state before the change. Red is fixed before the next wave.
+- Do not weaken configurations, rules or tests to pass gates; do not blindly update a generated file if the contract
+  did not change.
+- "Gates are green" is only about full ones. Call what was skipped or not run exactly that.
 
-## 7. Рев'ю
+## 7. Review
 
-- Зміна на ≤ 2 хвилі — одне рев'ю всього дифу після воріт останньої; більше — після кожної, щоб наступна не спиралася на
-  неперевірений код. Ризиковане (гроші, приватні дані, алгоритм зі станом) — завжди після своєї хвилі.
-- Запуск, поділ за мовами й постановка — скіл `@@prefix@@-review`.
-- **Виправлення:** `SendMessage` тому самому виконавцю — лише в межах O9 (контекст, кількість
-  знахідок, живий кеш). Інакше — новий виконавець тієї ж мови: до ~15 рядків
-  `file:line — Fix`, назви зачеплених типів і «модуль цілком не читай» (O9). На наступну хвилю агента не
-  перевикористовуй.
-- Після виправлень — вибіркові ворота. Повторне рев'ю — лише зачеплених файлів і лише якщо були знахідки про
-  архітектуру, безпеку чи хибну поведінку. Далі — повні ворота; червоне виправлено — прогнати їх ще раз.
-- «Design notes» рев'юера — питання про System Design: сам не вирішуй, передай людині у звіті.
-- Порушення в старому коді, якого зміна не торкалась, — не чіпай, лише назви у звіті.
+- A change of ≤ 2 waves: one review of the whole diff after the last one's gates; more: after each, so that the next
+  does not build on unchecked code. Risky (money, private data, stateful algorithm) always after its wave.
+- Launch, split by language and brief: the `@@prefix@@-review` skill.
+- **Fixes:** `SendMessage` to the same implementer only within O9 limits (context, number of findings, live cache).
+  Otherwise a new implementer of the same language: up to ~15 lines `file:line — Fix`, names of affected types and "do
+  not read the module whole" (O9). Do not reuse an agent for the next wave.
+- After fixes, selective gates. Repeat review only of affected files and only if there were findings about
+  architecture, security or wrong behavior. Then full gates; red fixed: run them again.
+- A reviewer's "Design notes" are System Design questions: do not decide them yourself, pass them to the user in the
+  report.
+- Violations in old code the change did not touch: do not touch, only name them in the report.
 
-## 8. Мобільний застосунок (`mobile/`)
+## 8. Mobile application (`mobile/`)
 
-Кроки ті самі, відмінності:
+The steps are the same, differences:
 
-- **Спитати людину:** нова бібліотека чи дозвіл системи (MR30), модуль поза схемою MR3, послаблення перевірки.
-- **Хвилі:** бракує API — спершу бекенд до кроку 4 з §4. Далі `core` → `domain` → `data` → `presentation` → `shared`;
-  малу фічу віддай однією одиницею. `settings.gradle.kts`, `libs.versions.toml` і `shared` — в одній одиниці хвилі.
-- **Новий worktree:** скопіюй `mobile/local.properties` з основного checkout (перший рядок `git worktree list`), у git
-  його немає.
-- **Ворота** — після кожної хвилі, `sh tools/mobile-gates.sh` у фоні; пропущене (iOS не на Mac) назви у звіті. Змінено самі правила detekt — спершу `./gradlew --stop`. Змінено `iosApp/` — ще збірка `xcodebuild`, як у CI.
-- **Opus** — для базових класів екрана, сесії, мережі й сховищ; причину однаково назви.
+- **Ask the user:** a new library or system permission (MR30), a module outside the MR3 scheme, weakening a check.
+- **Waves:** API missing: first the backend up to step 4 of §4. Then `core` → `domain` → `data` → `presentation` →
+  `shared`; give a small feature as one unit. `settings.gradle.kts`, `libs.versions.toml` and `shared` go in one unit
+  of the wave.
+- **New worktree:** copy `mobile/local.properties` from the main checkout (first line of `git worktree list`), it is
+  not in git.
+- **Gates** after each wave, `sh tools/mobile-gates.sh` in the background; name what was skipped (iOS not on a Mac) in
+  the report. The detekt rules themselves changed: first `./gradlew --stop`. `iosApp/` changed: also an `xcodebuild`
+  build, as in CI.
+- **Opus** for base classes of screen, session, network and storage; name the reason all the same.
 
-## 9. Документація (A12)
+## 9. Documentation (A12)
 
-- Змінилися домен, контракт, команди чи запуск — відповідні `docs/` і `README.md` у тій самій зміні.
-- Нова таблиця — перелік схем (A4), стрілка викликів — A13, сервіс чи проєкт — A1.
-- Рішення — журнал рішень; ухвалене за людину — з позначкою «на перегляд». Етап завершено — скіл
-  `@@prefix@@-stage-report`, якщо є.
+- Domain, contract, commands or launch changed: the matching `docs/` and `README.md` in the same change.
+- A new table: the schema list (A4), a call arrow: A13, a service or project: A1.
+- A decision goes to the decision log; one made on the user's behalf is marked «на перегляд» ("for review"). A stage
+  completed: the
+  `@@prefix@@-stage-report` skill, if present.
 
-## 10. Звіт
+## 10. Report
 
-Коротко: що зроблено, які файли, результат повних воріт і що в них пропущено, що лишилося, питання до людини. Не називай
-задачу готовою, якщо хоч одні ворота червоні чи не запускалися.
+Briefly: what was done, which files, full gates result and what was skipped in them, what remains, questions to the
+user. Do not call the task done if any gate is red or was not run.
