@@ -78,14 +78,28 @@ def scan_staged(root: Path, patterns: dict) -> list:
     return findings
 
 
+def read_blobs(root: Path) -> list:
+    """Усі версії всіх файлів одним процесом git: окремий на кожен файл тривав би хвилини."""
+    listed = [line.partition(" ") for line in decode(git(root, "rev-list", "--objects", "--all")).splitlines()]
+    paths = {sha: path for sha, _, path in listed if path}
+    output = git(root, "cat-file", "--batch", stdin="\n".join(paths).encode() + b"\n") if paths else b""
+    blobs, position = [], 0
+    while position < len(output):
+        end = output.index(b"\n", position)
+        sha, kind, size = output[position:end].decode().split()
+        position = end + 1 + int(size)
+        if kind == "blob":
+            blobs.append((sha, paths[sha], decode(output[end + 1 : position])))
+        position += 1
+    return blobs
+
+
 def scan_history(root: Path, patterns: dict) -> list:
     """Усі коміти всіх гілок: повідомлення, автори й кожна версія кожного файлу."""
     log = decode(git(root, "log", "--all", "--format=%h %ae %ce%n%B"))
     findings = scan_text("історія комітів", log, patterns)
-    for line in decode(git(root, "rev-list", "--objects", "--all")).splitlines():
-        sha, _, path = line.partition(" ")
-        if path and git(root, "cat-file", "-t", sha).strip() == b"blob":
-            findings += scan_text(f"{sha[:8]} {path}", decode(git(root, "cat-file", "blob", sha)), patterns)
+    for sha, path, content in read_blobs(root):
+        findings += scan_text(f"{sha[:8]} {path}", path + "\n" + content, patterns)
     return findings
 
 

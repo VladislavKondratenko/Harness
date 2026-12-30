@@ -160,6 +160,25 @@ class PrivateScanTests(unittest.TestCase):
             with self.subTest(sample=sample):
                 self.assertEqual([], self.find(sample))
 
+    def test_history_keeps_deleted_content(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*arguments):
+                identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+                subprocess.run(["git", "-C", folder, *identity, *arguments], check=True, capture_output=True)
+
+            git("init", "-q")
+            (root / "note.md").write_text("Acme\n", encoding="utf-8")
+            (root / "other.md").write_text("чисто\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-qm", "first")
+            (root / "note.md").write_text("чисто й тут\n", encoding="utf-8")
+            git("commit", "-qam", "second")
+            patterns = private_scan.build_patterns(["Acme"])
+            self.assertEqual([], private_scan.scan_tree(root, patterns))
+            self.assertEqual(1, len(private_scan.scan_history(root, patterns)))
+
     def test_terms_come_from_registry(self):
         with tempfile.TemporaryDirectory() as folder:
             registry = Path(folder) / "projects.json"
