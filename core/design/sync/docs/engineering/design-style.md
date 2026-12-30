@@ -176,7 +176,7 @@ come from the mobile app theme (MR27). A rule not listed in any row is a questio
 - **UX12, UX32** — touch target at least 48 dp (MR29); an action row has one height.
 - **UX17, UX39** — the form is full screen; instead of Esc, the system "back".
 - **UX21** — no focus rings or Tab; a chart has a text alternative, motion is turned off by the system setting.
-- **UX22, UX48** — the screenshot matrix is in the `@@prefix@@-design` skill, "Mobile app".
+- **UX22, UX48** — the screenshot matrix is in `mobile.md` of the `@@prefix@@-design` skill.
 - **UX24** — rounding and accent come from the app theme; it also decides shadows and field height.
 - **UX27** — levels and colours apply; the font is the one in the mobile theme.
 - **UX30** — a focused field is also not hidden behind the keyboard; content stays within system safe areas.

@@ -78,6 +78,11 @@ def target_path(relative: Path, variables: dict) -> str:
     return substitute("/".join(parts), variables, str(relative))
 
 
+def is_excluded(path: str, project: Project) -> bool:
+    """An entry ending with `/` excludes the whole folder."""
+    return any(path == entry or entry.endswith("/") and path.startswith(entry) for entry in project.exclude)
+
+
 def render(core: Path, project: Project, kind: str) -> dict:
     """Returns {path in the project: text} for sync or seed of all the project's modules."""
     result = {}
@@ -90,7 +95,7 @@ def render(core: Path, project: Project, kind: str) -> dict:
             if not file.is_file() or SKIPPED_DIRS & set(relative.parts):
                 continue
             path = target_path(relative, project.variables)
-            if path in project.exclude:
+            if is_excluded(path, project):
                 continue
             if path in result:
                 raise HarnessError(f"{path}: the file is in two modules")
@@ -131,9 +136,9 @@ def inspect(core: Path, project: Project, root: Path) -> list:
         file = root / path
         current = read(file) if file.exists() else None
         items.append(Item(path, classify(current, content, lock.get(path)), content))
-    for path in sorted(set(lock) - set(wanted) - project.exclude):
+    for path in sorted(set(lock) - set(wanted)):
         file = root / path
-        if file.exists():
+        if file.exists() and not is_excluded(path, project):
             same = digest(read(file)) == lock[path]
             items.append(Item(path, "removed" if same else "removed-modified", None))
     return items

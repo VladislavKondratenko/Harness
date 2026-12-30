@@ -71,7 +71,7 @@ root.
 | `source` | branch where the newest rules appear (`origin/develop`, `main`) |
 | `collected` | commit up to which edits are collected; empty for a new project |
 | `vars` | variables from `docs/harness-format.md`; all five |
-| `modules`, `exclude` | the parts from step 2 |
+| `modules`, `exclude` | the parts from step 2; an `exclude` entry ending with `/` is a whole folder |
 | `mcp` | approved MCP servers; an empty list means none |
 | `review` | date of the first review (step 7) |
 | `private_terms` | the name in all spellings, domain, people, servers, recognizable entities |

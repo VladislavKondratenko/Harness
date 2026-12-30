@@ -52,6 +52,12 @@ class SyncTests(unittest.TestCase):
         self.assertEqual("SHOP_KEY\n", self.text(".claude/agents/shop-writer.md"))
         self.assertEqual({"current"}, set(self.states().values()))
 
+    def test_excluded_folder_is_not_managed(self):
+        self.put_core("sync/tools/check.sh", "true\n")
+        self.project.exclude.add("tools/")
+        self.apply()
+        self.assertEqual({"docs/rules.md"}, set(self.states()))
+
     def test_unknown_variable_is_an_error(self):
         self.put_core("sync/bad.md", "@@Missing@@")
         with self.assertRaises(harness.HarnessError):
