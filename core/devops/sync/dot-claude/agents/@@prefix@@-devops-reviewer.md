@@ -36,9 +36,9 @@ effort: high
 ## Звіт
 
 ```text
-Violations:
-- <K* | CI*> <file:line> — <що не так> — <як виправити>
+Verdict: clean | violations
+Findings:
+- [K7] <file:line> — <що не так>. Fix: <як виправити>.
 Gates: <результати воріт або "gate not run: причина">
 Pre-existing: <помічене поза обсягом; або "none">
-Verdict: <ok | fix needed>
 ```

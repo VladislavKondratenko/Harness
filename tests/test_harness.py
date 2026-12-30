@@ -137,6 +137,25 @@ class RealCoreTests(unittest.TestCase):
                 with self.subTest(path=path):
                     self.assertTrue(text.endswith("\n"), "немає переносу в кінці")
 
+    def test_agents_and_skills_have_readable_frontmatter(self):
+        files = [*ROOT.glob("core/*/sync/dot-claude/**/*.md"), *ROOT.glob(".claude/**/*.md")]
+        files = [file for file in files if file.name == "SKILL.md" or file.parent.name == "agents"]
+        self.assertGreater(len(files), 20)
+        for file in files:
+            with self.subTest(file=file.relative_to(ROOT).as_posix()):
+                header = harness.read(file).split("---\n")[1]
+                keys = {}
+                for line in header.splitlines():
+                    self.assertRegex(line, r"^[a-z-]+: \S", "кожен ключ — одним рядком")
+                    key, value = line.split(": ", 1)
+                    self.assertTrue(value[0] in "\"'" or ": " not in value, f"{key}: двокрапка без лапок ламає YAML")
+                    keys[key] = value
+                required = {"name", "description"}
+                if file.parent.name == "agents":
+                    required |= {"model", "effort", "tools"}
+                self.assertLessEqual(required, set(keys))
+                self.assertIn(keys["name"], (file.stem, file.parent.name))
+
     def test_example_registry_loads(self):
         example = ROOT / ".claude/skills/harness-connect-project/projects.example.json"
         project = harness.load_projects(example)["shop"]

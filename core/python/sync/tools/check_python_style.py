@@ -2,7 +2,8 @@
 
 Керований файл Harness: у проєкті не правити.
 
-Перевіряє P5, P7, P11, P12, P24, P25, P32 (`docs/engineering/code-style-python.md`) і C1 (`code-principles.md`);
+Перевіряє P5 (лише `import *`), P7, P11, P12, P24, P25, P32 (`docs/engineering/code-style-python.md`)
+і C1 (`code-principles.md`);
 диск не міняє. Запуск: `python tools/check_python_style.py [шляхи...] [--summary]`; Python 3.12+.
 Без шляхів перевіряє поточний каталог. Код виходу: 0 — знахідок немає, 1 — є, 2 — помилка аргументів.
 """

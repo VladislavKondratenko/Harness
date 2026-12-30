@@ -200,7 +200,7 @@ pub trait PriceProvider: Send + Sync {
 // features/order_import/grpc_service.rs
 #[tonic::async_trait]
 impl OrderImportService for GrpcService {
-    type ImportStream = ReceiverStream<Result<ImportResponse, Status>>;
+    type ImportStream = ReceiverStream<Result<ImportReply, Status>>;
 
     async fn import(
         &self,

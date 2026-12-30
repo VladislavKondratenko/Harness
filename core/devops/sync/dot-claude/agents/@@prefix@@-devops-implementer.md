@@ -40,8 +40,9 @@ effort: medium
 
 ```text
 Done: <що зроблено>
+Not done: <що ні і чому, або "none">
 Files changed: <шляхи>
-Checks: <ворота — результат>
-Deviations: <відступи від правил з номером і причиною; або "none">
+Gates: <команда — результат; "gate not run: причина">
+Rule exceptions: <правило + причина; або "none">
 Questions: <або "none">
 ```

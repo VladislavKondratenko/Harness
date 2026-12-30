@@ -7,6 +7,8 @@
 #   sh tools/mobile-gates.sh --quiet    — аргументи передаються в gradlew
 #
 # Вихід 0 — зелено, 1 — червоно, 3 — пропущено: немає Java чи Android SDK.
+# Пропущено лише тести iOS — код той самий, а рядок про це йде ще й у файл @@PREFIX@@_SKIPPED_FILE (домовленість — у
+# tools/gates.sh).
 set -eu
 
 ROOT=$(git rev-parse --show-toplevel)
@@ -18,7 +20,12 @@ fi
 
 tasks="staticAnalysis jvmTest :androidApp:assembleDebug"
 # Симулятор iOS є лише на Mac з Xcode.
-if xcrun --find simctl >/dev/null 2>&1; then tasks="$tasks iosSimulatorArm64Test"; fi
+if xcrun --find simctl >/dev/null 2>&1; then
+  tasks="$tasks iosSimulatorArm64Test"
+else
+  echo "Тести iOS ПРОПУЩЕНО: потрібен Mac із Xcode."
+  echo "тести iOS: потрібен Mac із Xcode" >>"${@@PREFIX@@_SKIPPED_FILE:-/dev/null}"
+fi
 
 echo "Мобільні перевірки: $tasks"
 cd "$ROOT/mobile"

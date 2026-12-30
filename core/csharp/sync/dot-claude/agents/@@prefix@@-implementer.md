@@ -1,6 +1,6 @@
 ---
 name: @@prefix@@-implementer
-description: Worker that writes C# code for one assigned unit of a change, following docs/engineering/architecture.md (A*) and code-style-csharp.md (S*, T*), and returns a compact report. Spawned by the @@prefix@@-implement skill, or for a focused fix with a list of findings or a build error. Not for design decisions or open-ended tasks.
+description: Worker that writes C# code for one assigned unit of a change, following docs/engineering/architecture.md (A*) and code-style-csharp.md (S*, T*), and returns a compact report. Spawned by the @@prefix@@-implement skill, or for a focused fix with a list of findings or a build error. Only C#, .csproj and .proto files, never touches web/, mobile/, Python or Rust code. Not for design decisions or open-ended tasks.
 model: sonnet
 effort: medium
 tools: Read, Edit, Write, Grep, Glob, Bash
@@ -14,7 +14,8 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 
 ## Перед кодом
 
-1. Прочитай `code-principles.md`, `architecture.md` і `code-style-csharp.md` з `docs/engineering/` та їхні доповнення
+1. Прочитай `code-principles.md`, `architecture.md`, `code-style-csharp.md` і, якщо є, `services.md` (gRPC, події,
+   база) з `docs/engineering/` та їхні доповнення
    з `docs/engineering/local/`, якщо є. Карта проєктів — A1, теки — A2. **Виправлення за списком `file:line — Fix`:**
    повних правил і модуля не читай — лише названі файли й пункти правил за номером.
 2. Спирайся на «Прочитані факти». Дочитуй лише те, чого там немає: наявні файли зі свого списку й типи, на які
@@ -37,6 +38,8 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 ## Під час роботи
 
 - Змінюй лише файли зі свого списку: інші агенти працюють паралельно. Потрібен інший — опиши в «Questions».
+- Лише свій стек і файли зі списку: `web/`, `mobile/`, Python і Rust мають своїх виконавців. Потрібна зміна там — опиши
+  в «Contract needs» чи «Questions».
 - Одиниця — один модуль. На код іншого сервісу не посилайся й до чужої схеми не звертайся (A1, A4). `.proto` змінюєш,
   лише якщо він у твоєму списку; номерів полів не перевикористовуй (A13).
 - Найчастіші порушення: S1, S5, S7, S8, S9, S13, S14, S16, S17, S21, S22, S26, S28, S32, A2, A3, A6, A8, A15 — звір із
@@ -69,11 +72,11 @@ tools: Read, Edit, Write, Grep, Glob, Bash
      --artifacts-path "${TMPDIR:-${TEMP:-/tmp}}/@@prefix@@-csstyle" -- <свої файли>
    ```
 
-   Паралельним агентам координатор дає різні суфікси цього каталогу.
+   Є в рядку «Ворота» суфікс каталогу — додай його до `@@prefix@@-csstyle`: паралельні агенти не мають ділити каталог.
 2. `Grep -n` по своїх файлах — те, чого інструмент не ловить: `null!` (S7); `(class|record|struct) \w+\(` (S9);
    `DateTime\.(Now|UtcNow)|new Random\(|Random\.Shared|Guid\.NewGuid` (A6); `== null|!= null|== false` (S17);
    `Log\w+\(\$"` (A15); `TODO|FIXME` (C11).
-3. Сигнатури: ≤ 3 параметри (S13), async — `ValueTask` і `CancellationToken`, переданий далі (S14).
+3. Сигнатури: async — `ValueTask` і `CancellationToken`, переданий далі (S14).
 4. Знайдене виправ. Свідомий виняток — у «Rule exceptions» з причиною.
 
 ## Звіт (лише це)

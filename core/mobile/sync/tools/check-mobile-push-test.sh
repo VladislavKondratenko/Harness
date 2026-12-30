@@ -82,9 +82,27 @@ check_gates() {
   fi
 }
 
-check_gates "ворота без Xcode" 0 "*GRADLE --parallel --continue staticAnalysis jvmTest :androidApp:assembleDebug"
+# $1 — назва, $2 — скільки рядків має бути у файлі пропусків
+check_skipped() {
+  count=$(wc -l < "$@@PREFIX@@_SKIPPED_FILE" | tr -d ' ')
+  if [ "$count" = "$2" ]; then
+    echo "ok   $1"
+  else
+    echo "FAIL $1: очікувалось рядків $2, отримано $count"
+    failures=$((failures + 1))
+  fi
+}
+
+export @@PREFIX@@_SKIPPED_FILE="$work/skipped"
+: > "$work/skipped"
+check_gates "ворота без Xcode" 0 \
+  "*iOS ПРОПУЩЕНО*GRADLE --parallel --continue staticAnalysis jvmTest :androidApp:assembleDebug"
+check_skipped "без Xcode пропуск iOS записано" 1
+: > "$work/skipped"
 export FAKE_XCODE=0
 check_gates "ворота з Xcode" 0 "*:androidApp:assembleDebug iosSimulatorArm64Test"
+check_skipped "з Xcode пропусків немає" 0
+unset @@PREFIX@@_SKIPPED_FILE
 export FAKE_SDK=
 check_gates "без SDK — код пропуску" 3 "*ПРОПУЩЕНО*"
 echo sdk.dir=/sdk > mobile/local.properties

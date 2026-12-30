@@ -9,6 +9,8 @@
 # @@prefix@@-rust-cargo, тож перший запуск довгий, наступні — короткі. Потрібен лише Docker.
 # @@PREFIX@@_RUST_JOBS — скільки процесів збирають водночас, типово 3.
 # Вихід 0 — усе запущене зелене або Rust немає; 1 — є червоне; 3 — пропущено: немає Docker або база не піднялася.
+# Пропущено лише cargo deny чи знімок запитів — код 0, а рядок про це йде ще й у файл @@PREFIX@@_SKIPPED_FILE
+# (домовленість — у tools/gates.sh).
 set -u
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -71,9 +73,11 @@ if (for crate in $crates; do cat "$crate/Cargo.toml"; done) | grep -q '^sqlx'; t
 fi
 
 # Виконується в контейнері, у теці одного crate.
+# Вихід: 0 — зелено, 1 — червоно, 4 — зелено, але щось пропущено.
 # shellcheck disable=SC2016 # змінні розкриває shell контейнера
 STEPS='
 failed=0
+skipped=0
 step() {
   title=$1
   shift
@@ -86,14 +90,15 @@ step "clippy" cargo clippy --locked --all-targets --no-deps
 step "test" cargo test --locked
 if [ -f deny.toml ]; then
   if command -v cargo-deny >/dev/null; then step "deny" cargo deny check licenses sources
-  else echo "[$CRATE] deny ПРОПУЩЕНО: у томі немає cargo-deny"; fi
+  else echo "[$CRATE] deny ПРОПУЩЕНО: у томі немає cargo-deny"; skipped=1; fi
 fi
 if [ -d .sqlx ]; then
   if command -v cargo-sqlx >/dev/null; then
     step "sqlx" sh -c "cargo sqlx migrate run && SQLX_OFFLINE=false cargo sqlx prepare --check"
-  else echo "[$CRATE] знімок запитів ПРОПУЩЕНО: у томі немає sqlx-cli"; fi
+  else echo "[$CRATE] знімок запитів ПРОПУЩЕНО: у томі немає sqlx-cli"; skipped=1; fi
 fi
-exit "$failed"
+[ "$failed" = 0 ] || exit 1
+[ "$skipped" = 0 ] || exit 4
 '
 
 failed=0
@@ -109,6 +114,11 @@ for crate in $crates; do
     -v "@@prefix@@-rust-cargo:/cargo" -v "$HOST_ROOT:/repo" -w "/repo/$crate" \
     -e CARGO_HOME=/cargo/home -e "CARGO_TARGET_DIR=/cargo/target/$crate" -e "CARGO_BUILD_JOBS=$JOBS" \
     -e "DATABASE_URL=$database_url" -e SQLX_OFFLINE=true -e "CRATE=$crate" \
-    "rust:$version-bookworm" sh -c "$STEPS" || failed=1
+    "rust:$version-bookworm" sh -c "$STEPS"
+  case $? in
+    0) ;;
+    4) echo "$crate — cargo deny чи знімок запитів: немає інструмента" >>"${@@PREFIX@@_SKIPPED_FILE:-/dev/null}" ;;
+    *) failed=1 ;;
+  esac
 done
 exit "$failed"

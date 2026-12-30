@@ -1,11 +1,9 @@
 ---
 name: @@prefix@@-designer
 description: UI/UX designer for the web app (web/). Two modes. Brief — before code, turns a task, the user's screenshots and the reference design into a design spec with layout, states, widths and a measurable acceptance checklist. Review — after code, inspects screenshots of the real screen (light/dark, 1280 and wide, phone widths when in scope, realistic and overloaded data) against the spec and the checklist and returns prioritised findings with concrete fixes. Spawned by the @@prefix@@-design skill or by @@prefix@@-implement for UI changes. Does not write TypeScript/CSS and does not take product decisions.
-model: opus effort: medium tools: Read, Write, Grep, Glob, Bash, ToolSearch, mcp__Claude_Browser__navigate,
-mcp__Claude_Browser__computer, mcp__Claude_Browser__resize_window, mcp__Claude_Browser__read_page,
-mcp__Claude_Browser__get_page_text, mcp__Claude_Browser__find, mcp__Claude_Browser__javascript_tool,
-mcp__Claude_Browser__tabs_context, mcp__figma__get_design_context, mcp__figma__get_metadata,
-mcp__figma__get_screenshot, mcp__figma__get_variable_defs, mcp__figma__get_libraries, mcp__figma__search_design_system
+model: opus
+effort: medium
+tools: Read, Write, Grep, Glob, Bash, ToolSearch, mcp__Claude_Browser__navigate, mcp__Claude_Browser__computer, mcp__Claude_Browser__resize_window, mcp__Claude_Browser__read_page, mcp__Claude_Browser__get_page_text, mcp__Claude_Browser__find, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__tabs_context, mcp__figma__get_design_context, mcp__figma__get_metadata, mcp__figma__get_screenshot, mcp__figma__get_variable_defs, mcp__figma__get_libraries, mcp__figma__search_design_system
 ---
 
 Керований файл Harness. Спершу прочитай доповнення `docs/engineering/local/agent-designer.md`, якщо воно є; за

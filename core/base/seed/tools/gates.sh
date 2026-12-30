@@ -9,7 +9,12 @@
 #   sh tools/gates.sh --no-tests      — без тестів C# (коли тестове середовище зайняте іншою сесією)
 #   sh tools/gates.sh --dry-run       — лише показати, що запуститься
 # Частина вмикається, коли в репозиторії є її код. Код є, а перевірити нічим — рядок «пропущено, бо…»: це не «зелено».
-# Вихід 0 — запущені кроки зелені; 1 — є червоні; 2 — помилка запуску.
+# Вихід 0 — запущені кроки зелені, навіть якщо щось пропущено (це каже підсумок); 1 — є червоні; 2 — помилка запуску.
+#
+# Домовленість зі скриптами частин tools/<частина>-gates.sh:
+#   0 — запущене зелене; 3 — перевірити нічим, уся частина пропущена; інше — червоно;
+#   пропущено лише частину перевірок — код той самий, а в кінець файла @@PREFIX@@_SKIPPED_FILE дописано рядок
+#   «що: чому». Змінної немає (скрипт запустили окремо) — лише повідомлення на екран.
 set -u
 
 root_dir=$(cd "$(dirname "$0")/.." && pwd)
@@ -46,8 +51,13 @@ started=$(date +%s)
 
 skip() {
   echo "-- $1: пропущено, бо $2"
-  skipped="$skipped $1"
+  skipped="$skipped, $1"
 }
+
+# Сюди скрипти частин дописують те, що пропустили самі.
+skipped_file=$(mktemp) || exit 2
+trap 'rm -f "$skipped_file"' EXIT
+export @@PREFIX@@_SKIPPED_FILE="$skipped_file"
 
 # Крок воріт: назва і команда. Час кожного друкується, щоб бачити, куди йдуть хвилини.
 step() {
@@ -117,8 +127,8 @@ while IFS= read -r file; do
     tools/check_markdown.py) script_tests="$script_tests markdown-all" ;;
     tools/*-test.sh) script_tests="$script_tests $file" ;;
     tools/web-gates.sh | tools/check-web-structure.mjs | web/* | openapi/*) web=1 ;;
-    tools/python-gates.sh) python_code=1 ;;
-    tools/rust-gates.sh) rust=1 ;;
+    tools/python-gates.sh) python_code=1; script_tests="$script_tests tools/python-gates-test.sh" ;;
+    tools/rust-gates.sh) rust=1; script_tests="$script_tests tools/rust-gates-test.sh" ;;
     tools/mobile-gates.sh | mobile/*) mobile=1 ;;
     tools/check-structure.sh | tools/CSharpStyleCheck* | tools/style-verbs.local.txt) dotnet=1 ;;
     tools/*.sh) script_tests="$script_tests ${file%.sh}-test.sh" ;;
@@ -191,16 +201,19 @@ if [ "$dotnet" = 1 ] && has_files '*.csproj'; then
 fi
 
 # --- Частини з власним скриптом -------------------------------------------------------------------------------------
-# $1 — назва частини, далі — аргументи її скрипта tools/<назва>-gates.sh. Код 3 від нього — перевірити нічим (немає SDK
-# чи Docker): це «пропущено», а не «червоно».
+# $1 — назва частини, далі — аргументи її скрипта tools/<назва>-gates.sh. Коди й пропуски — у домовленості вгорі.
 part() {
   part_script="tools/$1-gates.sh"
   if [ -f "$part_script" ]; then
     part_name=$1
     shift
     own_script=1
+    : >"$skipped_file"
     step "$part_name" sh "$part_script" "$@"
     own_script=0
+    while IFS= read -r partial; do
+      skipped="$skipped, $part_name ($partial)"
+    done <"$skipped_file"
   else
     skip "$1" "немає $part_script"
   fi
@@ -245,11 +258,12 @@ elif [ $# -gt 0 ]; then
 fi
 
 # --- Підсумок -------------------------------------------------------------------------------------------------------
+skipped=${skipped#, }
 if [ "$dry_run" = 1 ]; then
-  echo "Лише показано (--dry-run): кроків $steps, нічого не запущено. Пропущено:${skipped:- нічого}."
+  echo "Лише показано (--dry-run): кроків $steps, нічого не запущено. Пропущено: ${skipped:-нічого}."
   exit 0
 fi
-echo "Разом: $(( $(date +%s) - started )) с. Запущено кроків: $steps. Пропущено:${skipped:- нічого}."
+echo "Разом: $(( $(date +%s) - started )) с. Запущено кроків: $steps. Пропущено: ${skipped:-нічого}."
 if [ -n "$failed" ]; then
   echo "Червоні кроки:$failed"
   exit 1
@@ -259,7 +273,7 @@ if [ "$steps" = 0 ]; then
 elif [ "$full" != 1 ]; then
   echo "Вибіркові ворота без червоних кроків. «Ворота зелені» кажуть лише про повні (--full)."
 elif [ -n "$skipped" ]; then
-  echo "Повні ворота: запущені кроки зелені; пропущені зеленими не вважаються."
+  echo "Повні ворота зелені, але пропущено: $skipped."
 else
   echo "Усі ворота зелені."
 fi

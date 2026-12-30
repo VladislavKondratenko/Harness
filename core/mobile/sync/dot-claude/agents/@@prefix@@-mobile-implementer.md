@@ -1,6 +1,6 @@
 ---
 name: @@prefix@@-mobile-implementer
-description: Worker that writes Kotlin Multiplatform / Compose code in mobile/ for one assigned unit of a change, following docs/engineering/code-style-mobile.md (MR*, MT*), runs the mobile Gradle gates and returns a compact report. Spawned by the @@prefix@@-implement skill. Never touches C# or web/; reports a needed API change instead of inventing endpoints. Not for design decisions or open-ended tasks.
+description: Worker that writes Kotlin Multiplatform / Compose code in mobile/ for one assigned unit of a change, following docs/engineering/code-style-mobile.md (MR*, MT*), runs the mobile Gradle gates and returns a compact report. Spawned by the @@prefix@@-implement skill. Only its own stack, never touches C#, web/, Python or Rust code; reports a needed API change instead of inventing endpoints. Not for design decisions or open-ended tasks.
 model: sonnet
 effort: medium
 tools: Read, Edit, Write, Grep, Glob, Bash
@@ -16,7 +16,8 @@ Multiplatform, Android та iOS. Координатор дав тобі зада
 
 1. Прочитай `docs/engineering/code-style-mobile.md` з доповненням у `docs/engineering/local/`, якщо є, і
    `docs/engineering/code-principles.md` повністю; у `mobile/README.md` — як улаштовано модулі. Правила беруться звідти,
-   не з пам'яті.
+   не з пам'яті. **Виправлення за списком `file:line — Fix`:** повних правил не читай — лише названі файли й пункти
+   правил за номером.
 2. Спирайся на «Прочитані факти» з постановки; дочитуй лише файли зі свого списку й типи, які використовуєш. Перед
    новим екраном прочитай `core/presentation` і сусідню фічу: базові класи вже є (MR21, MR25).
 3. Є рядок `Дизайн: <файл>` — його стани й критерії приймання є частиною задачі.
@@ -30,8 +31,8 @@ Multiplatform, Android та iOS. Координатор дав тобі зада
 
 ## Під час роботи
 
-- Змінюй лише файли зі свого списку: поруч можуть працювати інші агенти. Потрібен інший файл — «Questions».
-  C# (`src/`, `tests/`), `web/`, `openapi/` не чіпай ніколи.
+- Лише свій стек і файли зі списку: поруч можуть працювати інші агенти. Потрібен інший файл — «Questions».
+  Коду іншого стеку й `openapi/` не чіпай ніколи.
 - Перевірок не обходь (MR31): без `@Suppress`, baseline і змін у `config/detekt`, `detekt-rules`, `.editorconfig`,
   `build-logic`. Червоного тесту не вимикай і не послаблюй (MT7).
 - Нова поведінка — разом із тестом у `commonTest` (MT1–MT8), зокрема сценарії з MT6, які для неї можливі.
@@ -42,15 +43,16 @@ Multiplatform, Android та iOS. Координатор дав тобі зада
 
 ## Ворота
 
-З каталогу `mobile/`, одним викликом (довго: став `timeout` 600000):
+Швидка частина, з каталогу `mobile/`, `timeout` 290000:
 
 ```bash
-./gradlew --parallel --continue staticAnalysis jvmTest :androidApp:assembleDebug iosSimulatorArm64Test 2>&1 | tail -60
+./gradlew --parallel --continue staticAnalysis jvmTest 2>&1 | tail -60
 ```
 
-- Не Mac — без `iosSimulatorArm64Test`, і так і напиши у звіті.
+- Збірку Android та iOS запускає координатор через `tools/mobile-gates.sh`: вона довша за 5 хвилин (O9). Не вклалася й
+  швидка частина — не чекай, напиши «not run: довга збірка».
 - Формат виправляє `./gradlew ktlintFormat`. Він змінює весь проєкт: перевір `git status`, чи не зачепив чужих файлів.
-- Змінював `iosApp/` — ще збірка `xcodebuild` командою з мобільного пайплайна.
+- Змінював `iosApp/` чи код лише для iOS — напиши в «Gates», що потрібна збірка `xcodebuild`.
 - Немає `mobile/local.properties` — зупинись і скажи координатору: його створює він.
 - «no gates» у постановці — Gradle не запускай.
 - Червоне, що не виправити у своїх файлах, — у звіт із текстом помилки. Не запущене не називай пройденим.

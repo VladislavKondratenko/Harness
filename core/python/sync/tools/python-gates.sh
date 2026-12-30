@@ -6,6 +6,8 @@
 #   sh tools/python-gates.sh orders tools/importer — лише названі: тека від кореня або назва в py/
 #
 # Вихід 0 — усе запущене зелене або пакетів немає; 1 — якась перевірка червона; 3 — пропущено: немає uv.
+# Пропущено лише mypy — код той самий, а рядок про це йде ще й у файл @@PREFIX@@_SKIPPED_FILE
+# (домовленість — у tools/gates.sh).
 set -u
 
 root_dir=$(cd "$(dirname "$0")/.." && pwd)
@@ -65,6 +67,7 @@ for name in $packages; do
     run_gate "$name" run --locked mypy
   else
     echo "[$name] mypy ПРОПУЩЕНО: у pyproject.toml немає [tool.mypy] (P7)"
+    echo "$name — mypy: немає [tool.mypy]" >>"${@@PREFIX@@_SKIPPED_FILE:-/dev/null}"
   fi
   run_gate "$name" run --locked pytest -q
 done

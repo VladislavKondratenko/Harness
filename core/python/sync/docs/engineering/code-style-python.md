@@ -212,7 +212,8 @@ mypy `--strict`, pytest, pydantic на межах.
 1. `uv sync --locked` — середовище відповідає `uv.lock`.
 2. `uv run ruff format --check .` — форматер, перевірка без змін.
 3. `uv run ruff check .` — лінтер, без зауважень.
-4. `python tools/check_python_style.py --summary` — те, чого ruff не знає: P5, P7, P11, P12, P24, P25, P32, C1.
+4. `python tools/check_python_style.py --summary` — те, чого ruff не знає: P7, P11, P12, P24, P25, P32, C1, а з P5 —
+   лише `import *`. Напрям залежностей, цикли й `from .` (P5) перевіряє рев'ю.
 5. `uv run mypy` — `--strict` і `files` задано в `[tool.mypy]`; без цього розділу скрипт каже «ПРОПУЩЕНО».
 6. `uv run pytest` — зелені, разом із тестами в Docker (`@@PREFIX@@_REQUIRE_SERVICE_TESTS=1`).
 7. Рев'ю — без порушень `C*` / `P*` / `PT*` у зміненому коді; diff без сторонніх змін і мертвого коду.
