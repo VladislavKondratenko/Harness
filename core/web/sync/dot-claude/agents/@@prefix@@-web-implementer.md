@@ -25,7 +25,7 @@ brief names yours.
    you depend on. Do not invent signatures, props or fields (W1).
 3. **Backend boundary (W6).** Endpoints, fields and codes only from the generated schema (`web/src/api/schema.gen.ts`).
    Something is missing — do not invent it or write a client "for the future": describe the needed change in "API
-   needs". You do not edit the schema or `openapi/` by hand and do not run `npm run api:types` — the coordinator updates
+   needs"; prepared data only if the brief says so (W6). You do not edit the schema or `openapi/` by hand and do not run `npm run api:types` — the coordinator updates
    them.
 4. **Design brief.** If the brief has a line `Design: <path>`, read the sections «Композиція», «Контроли», «Стани»,
    «Ширини», «Темна тема і доступність», «Тексти», «Потрібні дані API», «Критерії приймання». The `UI*` criteria are

@@ -79,9 +79,9 @@ application does not import another's. Where `web/` is said below, read your app
   are bypassed); re-export index files only as a deliberate public API of a folder.
 - **W6. Backend boundary.** The frontend sees only the project's HTTP API, not the database or files. Endpoints, fields
   and response codes are not invented — only those described in the API contract (`openapi/*.json`). What OpenAPI does
-  not describe (for example WebSocket) has a written contract in `docs/`. Data not yet on the server: the screen may
-  work on prepared data behind the same `api/<Area>/` interface, but the build always takes the server, and the report
-  says so (UX49).
+  not describe (for example WebSocket) has a written contract in `docs/`. Data not yet on the server: a
+  question, not a guess. Only if the brief says so, the screen works on prepared data behind the same `api/<Area>/`
+  interface; the build still always takes the server, and the report says so (UX49).
 
 ## TypeScript
 
@@ -255,7 +255,8 @@ Individually, from the `web/` directory:
 3. `npm run typecheck` — no errors.
 4. `npm run check:structure` — `node ../tools/check-web-structure.mjs` (W30 and part of W4), no violations.
 5. `npm run test` — Vitest, green. A `vmThreads` pool on half of the cores: jsdom is created once per worker, not per
-   file. A test that changes process state (`TZ`) runs in a separate process — set up by `vite.config.ts`.
+   file. A test that changes process state (`TZ`) runs in a separate process: the first such
+   test sets that up in `vite.config.ts`.
 6. `npm run build` — successful.
 7. `npm run api:check` — types from `openapi/*.json` regenerated, empty diff.
 8. `npm run gates:extra` — additional project checks, if there is such a script.
