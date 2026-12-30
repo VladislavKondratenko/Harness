@@ -36,3 +36,7 @@ python tools/harness.py apply shop    # оновити проєкт із ядр�
 ```
 
 `apply` не перезаписує файли, які правили в проєкті. Як це влаштовано — [docs/harness-format.md](docs/harness-format.md).
+
+## Ліцензія
+
+[MIT](LICENSE).
