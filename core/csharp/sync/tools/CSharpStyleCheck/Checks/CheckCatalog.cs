@@ -15,6 +15,7 @@ internal static class CheckCatalog
             new ArgumentActionCheck(),
             new LogicalSectionCheck(),
             new LocalFunctionCheck(),
+            new QuerySyntaxCheck(),
             new SingleTypeCheck(),
             new MethodLengthCheck(),
             new NestingDepthCheck(),
