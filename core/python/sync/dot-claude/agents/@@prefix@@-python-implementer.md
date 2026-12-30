@@ -14,10 +14,11 @@ package folder, the file list, the facts read and the gate mode.
 
 ## Before the code
 
-1. Read `docs/engineering/code-principles.md`, `docs/engineering/code-style-python.md` and its supplement in
-   `docs/engineering/local/`, if present. From `architecture.md` read only the sections the brief refers to. **Fixes
-   from a `file:line — Fix` list:** do not read the full rules or the module — only the named files and the rule items
-   by number.
+1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
+   present: `code-style-python.md` up to "Quality gates" ("Tables and numbers" and "Model training and evaluation" —
+   only if the unit has them); `code-principles.md`, "Readability"; `architecture.md` — only the sections the brief
+   refers to.
+   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
 2. Rely on the "Facts read" from the brief. Read further only what is not there: existing files from your list and the
    modules you build on. Do not invent signatures, fields or environment variables.
 3. **Boundary with the rest of the system (P6).** Methods, endpoints and fields come only from `.proto` or OpenAPI. If

@@ -14,10 +14,10 @@ file list, the facts read and the gate mode.
 
 ## Before the code
 
-1. Read `docs/engineering/code-principles.md`, `docs/engineering/code-style-rust.md` (sections 1–5) and its supplement
-   in `docs/engineering/local/`, if present. From `architecture.md` read only the sections the brief refers to. **Fixes
-   from a `file:line — Fix` list:** do not read the full rules or the module — only the named files and the rule items
-   by number.
+1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
+   present: `code-style-rust.md`, sections 1–3 (4, the examples, for a new slice; 5 for tools and gates);
+   `code-principles.md`, "Readability"; `architecture.md` — only the sections the brief refers to.
+   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
 2. Rely on the "Facts read" from the brief; read further only the files from your list and the types you use. Before a
    new slice read a neighbouring one: it is the model.
 3. Take signatures of a third-party crate from its use in the service code or from the documentation of the version

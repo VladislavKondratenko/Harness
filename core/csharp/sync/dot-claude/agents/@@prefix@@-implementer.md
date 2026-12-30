@@ -14,10 +14,10 @@ and a gates mode.
 
 ## Before the code
 
-1. Read `code-principles.md`, `architecture.md`, `code-style-csharp.md` and, if present, `services.md` (gRPC, events,
-   database) from `docs/engineering/` and their supplements from `docs/engineering/local/`, if present. The project map
-   is A1, folders are A2. **A fix from a `file:line — Fix` list:** do not read the full rules and the module — only the
-   named files and the rule items by number.
+1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
+   present: `code-style-csharp.md` up to "Quality gates"; `code-principles.md`, "Readability"; `architecture.md` by its
+   table "What to read" — only the sections your unit touches.
+   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
 2. Rely on "Facts read". Read further only what is not there: existing files from your list and types you rely on. Do
    not invent signatures (A11). If a recipe (skill) is named, read it too.
 3. If there is a `Design: <path>` line, read the sections «Потрібні дані API» (API data needed) and «Стани» (states)

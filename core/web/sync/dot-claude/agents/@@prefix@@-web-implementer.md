@@ -15,11 +15,12 @@ brief names yours.
 
 ## Before the code
 
-1. Read `docs/engineering/code-principles.md`, `docs/engineering/code-style-react.md` and the supplements with the same
-   names in `docs/engineering/local/`, if present: the component library, languages and exceptions are named there. A
-   visible change: also `docs/engineering/design-style.md` (`UX*`), if present — you follow it but do not edit it.
-   **Fixes from a `file:line — Fix` list:** do not read full rules or the module — only the named files and rule items
-   by number.
+1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
+   present (the component library, languages and exceptions are named there): `code-style-react.md` up to "Quality
+   gates"; `code-principles.md`, "Readability". A visible change, if there is `design-style.md`: with a design brief —
+   only the `UX*` it names and "A screen is done when"; without one — the sections on what you change (forms, tables,
+   states). You follow it but do not edit it.
+   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
 2. Rely on "Facts read" from the brief. Read further only what is not there: existing files from your list and modules
    you depend on. Do not invent signatures, props or fields (W1).
 3. **Backend boundary (W6).** Endpoints, fields and codes only from the generated schema (`web/src/api/schema.gen.ts`).

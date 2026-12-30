@@ -13,6 +13,25 @@ directions is in the supplement.
 
 ---
 
+## What to read
+
+Agents read by need: `Grep -n "^## "`, then the section, with the same section of the supplement and of `services.md`,
+if present. In doubt, read it.
+
+| The change touches | Sections |
+| --- | --- |
+| any code | A1–A3, A8, A9 of this file |
+| tables, entities, queries, migrations | A4 |
+| data on screen or in a response: where it comes from, computed or random values, time | A5–A7 |
+| environment variables, options, secrets | A10 |
+| a foreign API, an HTTP client | A13 |
+| `.proto`, a gRPC method or client, a new service or call between services | `services.md` A1–A3, A8, A9, A13 with `PB*` |
+| an event or a listener | A16 |
+| an endpoint | A17 |
+| logs, metrics, traces | A15 |
+| images, launch, release | A14 |
+| an MCP tool | A18 |
+
 ## A1. Projects and dependency direction
 
 - Each project of the solution has one job. The list "project — what it does — what it references" is in the

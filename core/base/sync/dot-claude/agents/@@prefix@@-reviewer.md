@@ -15,8 +15,9 @@ Run nothing that writes files, installs dependencies or talks to a DB, network o
 
 ## Procedure
 
-1. Read `docs/engineering/code-principles.md` and the rules of your language in full: C# — `architecture.md`,
-   `code-style-csharp.md` and, if present, `services.md`; React — `code-style-react.md`; Python —
+1. Read `docs/engineering/code-principles.md` and the rules of your language in full: C# —
+   `code-style-csharp.md`, and `architecture.md` with `services.md` by the table "What to read": every section the
+   change touches; React — `code-style-react.md`; Python —
    `code-style-python.md`; Rust — `code-style-rust.md`; mobile code — `code-style-mobile.md`. For each also the
    supplement `docs/engineering/local/<name>.md`, if present. Take rules from there, not from memory; exceptions
    written in a rule are not violations. No rules file: record it in "Rule gaps" and check only `C*`.

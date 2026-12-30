@@ -14,10 +14,11 @@ Multiplatform, Android and iOS. The coordinator gave you a task, a list of files
 
 ## Before code
 
-1. Read `docs/engineering/code-style-mobile.md` with the supplement in `docs/engineering/local/`, if present, and
-   `docs/engineering/code-principles.md` in full; in `mobile/README.md`, how modules are organised. Rules are taken
-   from there, not from memory. **Fixes from a `file:line — Fix` list:** do not read the full rules, only the named
-   files and rule items by number.
+1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
+   present: `code-style-mobile.md` up to "Who checks" ("Screen" and "Compose" — only for UI and `ViewModel`);
+   `code-principles.md`, "Readability"; in `mobile/README.md`, how modules are organised. Rules are taken from there,
+   not from memory.
+   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
 2. Rely on "Facts read" from the brief; read further only the files on your list and the types you use. Before a new
    screen read `core/presentation` and a neighbouring feature: the base classes already exist (MR21, MR25).
 3. There is a `Design: <file>` line: its states and acceptance criteria are part of the task.
