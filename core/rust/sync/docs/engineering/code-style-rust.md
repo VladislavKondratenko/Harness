@@ -61,7 +61,8 @@ src/Services/@@Project@@.<Name>/
 ```
 
 - **RS1. A slice is vertical** (A2): one folder — one action, named by subject. The input is thin: validator → handler →
-  mapper. No `services`, `models`, `utils` folders; up to 10 files in a folder.
+  mapper. The forbidden folder names of A2 apply (`services`, `models`, `handlers`, `utils`, `common`…);
+  up to 10 files in a folder.
 - **RS2. Names.** Inside a service folder everything is `snake_case`: type `OrderImporter` is in `order_importer.rs`.
   We do not use a `mod.rs` file: the slice root is `order_import.rs` next to the folder, as the Rust book advises too.
 - **RS3. Dependencies** (A1, A3): `features` → `domain`, `data`; `providers` and `data` → `domain`; `domain` — on
@@ -118,7 +119,7 @@ src/Services/@@Project@@.<Name>/
   rest are ordinary types. A dependency is `Arc<dyn PriceProvider>`: `Arc` is shared ownership, `dyn` is a choice at
   run time. Async in such a trait needs `#[async_trait]`.
 - **RS23. Errors** (A8): one `enum` per subject with `thiserror`, only `errors.rs` translates it into a gRPC status;
-  what a person typed is not in the error. Production code has no `unwrap`, `expect`, `panic!`, `todo!` or `items[0]`.
+  what a person typed or said is not in the error. Production code has no `unwrap`, `expect`, `panic!`, `todo!` or `items[0]`.
   `let _ = result;` swallows an error — forbidden.
 - **RS24. A panic** is a breakage in the code. Its own `panic::set_hook` writes it to the log, location only: the text
   may hold a person's data. Do not set `panic = "abort"`: a third-party library must fail one request, not the whole
@@ -140,9 +141,8 @@ src/Services/@@Project@@.<Name>/
 - **RS30. Comments** (S29–S31): in English, only "why". Old Ukrainian comments are translated only when the code next
   to them changes. `///` on traits, domain models and enums. No dead code or `TODO`.
 - **RS31. A log without personal data**: `tracing`, fields separate. `#[instrument]` only with `skip_all`: without it,
-  it writes all arguments. Text a person typed goes in its own type whose `Debug` shows only the length; for proto
-  with such
-  text — `skip_debug` in `build.rs`.
+  it writes all arguments. What a person typed or said (recognised speech, audio) goes in
+  its own type whose `Debug` shows only the length; for proto with such text — `skip_debug` in `build.rs`.
 - **RS32. Configuration**: `config.rs` reads `@@PREFIX@@_*`, `PORT`, `HEALTH_PORT` once at startup; if one is missing,
   do not start. A secret is a `SecretString`.
 - **RS33. Time and ids** (C19): `SystemTime::now`, `Instant::now`, `Uuid::new_v4` only in the implementation of the
