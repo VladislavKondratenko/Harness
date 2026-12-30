@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# Перед push: попередження про main (docs/engineering/git-workflow.md, G13) і, якщо є, перевірки мобільного.
+# Увімкнути один раз на клон: git config core.hooksPath .githooks
+set -eu
+
+tools="$(git rev-parse --show-toplevel)/tools"
+# Список того, що пушать, git дає один раз, а потрібен він кожному скрипту.
+refs=$(cat)
+
+printf '%s\n' "$refs" | sh "$tools/warn-push-main.sh" "$@"
+if [ -f "$tools/check-mobile-push.sh" ]; then
+  printf '%s\n' "$refs" | sh "$tools/check-mobile-push.sh"
+fi

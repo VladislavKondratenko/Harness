@@ -1,0 +1,20 @@
+{
+  "private_terms": ["my-home-domain.example"],
+  "projects": {
+    "shop": {
+      "path": "/path/to/shop",
+      "source": "origin/main",
+      "collected": "",
+      "vars": {
+        "prefix": "shop",
+        "Project": "Shop",
+        "PREFIX": "SHOP",
+        "solution": "Shop.slnx",
+        "branch": "main"
+      },
+      "modules": ["base", "csharp", "web"],
+      "exclude": [],
+      "private_terms": ["Shop", "shop-", "SHOP_"]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# Підключені проєкти й усе, що з них видно, — лише локально. Репозиторій публічний.
+/projects.local.json
+/private/
+.claude/settings.local.json
+.claude/worktrees/
+__pycache__/
+bin/
+obj/
+.idea/
+.vs/
