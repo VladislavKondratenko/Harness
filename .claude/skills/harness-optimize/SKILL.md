@@ -19,17 +19,17 @@ The limits are guidelines from measurements, not a law. Rules for project agents
 | Parameter | Guideline | Sign of a problem |
 | --- | --- | --- |
 | **Reading** | a file over ~150 lines in parts: `Grep -n`, then `Read` with `offset`/`limit`; do not reread | many oversized `Read` responses, `cat` of several files at once |
-| **Command output** | up to 12,000 characters; longer goes to a file, a summary into context | Bash tops the list of oversized responses |
+| **Command output** | up to 12,000 characters; longer goes to a file, a summary into context | Bash tops the list of oversized responses; many "whole reads of saved command output" (15 per agent on 2026-12-31: the limit alone saves nothing) |
 | **Agent context** | ≤ ~200k, up to ~60 calls | more — the unit should have been split |
 | **Main chat context** | compaction at 400k; `/compact` between phases from ~250k | every call reads the whole history |
 | **Cache** | main chat 1 hour, subagent 5 minutes; do not change the common beginning mid-work | cache writes are large compared to reads; an agent waits for a long build |
 | **Number of subagents** | agents pay off from two independent units of 10+ files each, or when reading would fill the context; a start costs 60–80k | an agent for 1–3 files; or one agent for everything with context over 200k |
-| **Unit size** | 10–20 files of one module; > 25 — split, < ~5 — merge | many fixes after the report |
+| **Unit size** | 10–20 files of one module and ~40 calls; > 25 files or > ~8 requirements — split, < ~5 — merge | many fixes after the report |
 | **Model and effort** | work by a sample — Sonnet; Opus with a named reason | most implementers run on Opus |
 | **Wake-ups** | a sub-session writes only when done, blocked or needing a decision | many short reports |
 | **Permanent context** | `CLAUDE.md` has only what every conversation needs; the rest is in skills and rules on demand | rules retold in `CLAUDE.md`, agent and skill |
 | **Language** | what agents read is English: the same rules take 18% fewer tokens than in Ukrainian (Opus, 2026-12-30) | Ukrainian text in rules or skills |
-| **Rules an agent reads** | the language style always, architecture by the table "What to read": a C# implementer starts with 14–21k tokens of rules instead of 35k (Opus, 2026-12-30) | an agent is told to read a rules file "in full" |
+| **Rules an agent reads** | the language style always, architecture by the table "What to read": a C# implementer starts with 14–21k tokens of rules instead of 35k (Opus, 2026-12-30) | an agent is told to read a rules file "in full"; "agents that opened no rules file" is not near zero: a softer text saved tokens because 16 of 25 implementers skipped the rules (2026-12-31) |
 | **MCP and tools** | only those approved for the project | a server is available but has zero calls |
 | **Repeated work** | full gates once before the report and once after the merge | every agent runs the same tests |
 
@@ -40,7 +40,7 @@ python tools/session_usage.py [project…] --days 7 > private/usage/<project>.tx
 ```
 
 It gives tokens by model, the largest context, oversized responses, agents over the limit, MCP servers available and
-really called.
+really called, agents that opened no rules file and saved output read whole.
 Logs can take gigabytes, so run it in the background; never read the logs themselves into context. The window is by
 file date: an old
 session used this week counts in full.

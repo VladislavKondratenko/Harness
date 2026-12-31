@@ -46,6 +46,7 @@ only that part to a separate reviewer. Do not pass your own assumptions about vi
 
 ## 3. Result
 
+- A report without rules files in "Rules read" is not a review: start it again.
 - Group findings by rule and file. First wrong behavior, security, data loss; then architecture and boundaries (`A*`,
   `W6`, `W12`, `W32`, `W33`), tests, the rest.
 - Without `--fix`: show the report and ask whether to fix.

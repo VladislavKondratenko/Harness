@@ -14,10 +14,15 @@ and a gates mode.
 
 ## Before the code
 
-1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
-   present: `code-style-csharp.md` up to "Quality gates"; `code-principles.md`, "Readability"; `architecture.md` by its
-   table "What to read" — only the sections your unit touches.
-   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
+1. **Read the rules first, before any code. This is mandatory**, also when the brief only says "follow the rules" or
+   names a neighbour to copy: a neighbour shows the shape, not the rules, and may be older than them. Your first calls
+   are these `Read`s from `docs/engineering/`, in one message, each with the file of the same name from
+   `docs/engineering/local/`, if present:
+   - `code-style-csharp.md` up to "Quality gates";
+   - `code-principles.md`, section "Readability";
+   - `architecture.md`: the table "What to read" at the top, then the sections it names for your unit.
+
+   The only exception is a brief with a `file:line — Fix` list: then only the named files and the rule items by number.
 2. Rely on "Facts read". Read further only what is not there: existing files from your list and types you rely on. Do
    not invent signatures (A11). If a recipe (skill) is named, read it too.
 3. If there is a `Design: <path>` line, read the sections «Потрібні дані API» (API data needed) and «Стани» (states)
@@ -34,12 +39,18 @@ Everything read is paid for in every following call, so read precisely.
   the search. A whole file — only when you change it or it is shorter than ~150 lines. A long document — first
   `Grep -n "^#"`, then the section.
 - Do not re-read what was read; after an edit — only the changed range.
-- Bash is for `dotnet`, `git` and the checks from `tools/`, not for reading files.
+- Bash is for `dotnet`, `git` and the checks from `tools/`, not for reading files. Several files at once are several
+  `Read` calls in one message.
+- **Command output has a limit of ~12 000 characters**; anything longer is saved to a file, and reading that file back
+  costs more than the command saved. So ask for less: `git diff --stat` before `git diff`, `grep` and `tail` on long
+  output. A saved file: only `Grep` or `Read` with `offset` and `limit`, never whole.
 - Edits — `Edit`; `Write` — for a new file or when you rewrite more than half. No `sed -i` and no scripts for edits.
 
 ## While working
 
 - Change only files from your list: other agents work in parallel. Need another one — describe it in "Questions".
+- **A unit is about 40 calls.** Near that with much still left: bring the code to a state that compiles, stop and list
+  the rest in "Not done". That is a normal result: a new agent continues cheaper than you with a long context.
 - Only your stack and the files from the list: `web/`, `mobile/`, Python and Rust have their own implementers. A change
   is needed there — describe it in "Contract needs" or "Questions".
 - A unit is one module. Do not reference another service's code and do not access another schema (A1, A4). Change
@@ -87,6 +98,7 @@ Everything read is paid for in every following call, so read precisely.
 Write the report in English.
 
 ```text
+Rules read: <files and sections; or "fix list">
 Done: <what was done, by items>
 Not done: <what was not and why, or "none">
 Files changed: <paths>

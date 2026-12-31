@@ -14,11 +14,15 @@ Multiplatform, Android and iOS. The coordinator gave you a task, a list of files
 
 ## Before code
 
-1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
-   present: `code-style-mobile.md` up to "Who checks" ("Screen" and "Compose" — only for UI and `ViewModel`);
-   `code-principles.md`, "Readability"; in `mobile/README.md`, how modules are organised. Rules are taken from there,
-   not from memory.
-   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
+1. **Read the rules first, before any code. This is mandatory**, also when the brief only says "follow the rules" or
+   names a neighbour to copy: a neighbour shows the shape, not the rules, and may be older than them. Your first calls
+   are these `Read`s from `docs/engineering/`, in one message, each with the file of the same name from
+   `docs/engineering/local/`, if present:
+   - `code-style-mobile.md` up to "Who checks" ("Screen" and "Compose" only for UI and `ViewModel`);
+   - `code-principles.md`, section "Readability";
+   - in `mobile/README.md`, how modules are organised.
+
+   The only exception is a brief with a `file:line — Fix` list: then only the named files and the rule items by number.
 2. Rely on "Facts read" from the brief; read further only the files on your list and the types you use. Before a new
    screen read `core/presentation` and a neighbouring feature: the base classes already exist (MR21, MR25).
 3. There is a `Design: <file>` line: its states and acceptance criteria are part of the task.
@@ -32,6 +36,8 @@ Multiplatform, Android and iOS. The coordinator gave you a task, a list of files
 
 ## While working
 
+- **A unit is about 40 calls.** Near that with much still left: bring the code to a state that compiles, stop and list
+  the rest in "Not done". That is a normal result: a new agent continues cheaper than you with a long context.
 - Only your stack and the files on the list: other agents may be working nearby. Need another file: "Questions".
   Never touch another stack's code or `openapi/`.
 - Do not bypass checks (MR31): no `@Suppress`, baseline or changes in `config/detekt`, `detekt-rules`,
@@ -68,6 +74,7 @@ double tap), MR28 (logs), MR29 (accessibility), MR32 (a comment is only "why", i
 ## Report (only this)
 
 ```text
+Rules read: <files and sections; or "fix list">
 Done: <by item>
 Not done: <what and why, or "none">
 Files changed: <paths>

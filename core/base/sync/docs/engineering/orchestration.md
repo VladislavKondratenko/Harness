@@ -139,7 +139,9 @@ An implementer knows only what is in the brief. Mandatory:
 - the goal in one sentence and what "done" means;
 - files that may be changed, and what **not** to do (unit boundaries);
 - decisions and facts already settled: signatures, type and method names, paths, example file;
-- which rules and skill apply, which gates to pass: `gates allowed` or `no gates`;
+- which rules and skill apply: "read them first" and the numbers that matter most here. "Follow the rules and copy the
+  neighbour" is not enough: with such briefs most implementers opened no rules file at all (2026-12-31);
+- which gates to pass: `gates allowed` or `no gates`;
 - what to return in the report.
 
 Agents of one wave are launched with one message and do not touch each other's files. Parallel builds conflict in
@@ -180,6 +182,11 @@ The optimum is own context growth ≈ 100–130k (≈ 30–40 calls), that is **
 
 - A code unit in any language is 10–20 files including tests. Over 25 files or two sections of a step description:
   split. Under ~5 in the same area: merge with a neighbor.
+- Files alone mislead: a unit of few files with storage, domain rules, an entry point and a call to another service took
+  80–90 calls. Each of these, when new, is its own unit; more than ~8 requirements in a brief are two units
+  (2026-12-31).
+- An implementer stops at ~40 calls by itself, leaves the code compiling and lists the rest in "Not done". The
+  coordinator gives the rest to a new agent and does not count it as a failure (O2, item 3).
 - A fix unit is up to ~15 `file:line` findings.
 - What several agents share (contract signatures, decisions, document extracts) the coordinator writes in the brief
   instead of leaving each to read.
@@ -206,7 +213,9 @@ The optimum is own context growth ≈ 100–130k (≈ 30–40 calls), that is **
 calls. Most went to large command outputs and to waking sessions with reports.
 
 - Command output up to 12 000 characters (`bashOutputMaxChars` in `.claude/settings.json`), longer goes to a file. Do
-  not read the file whole: `Grep` or `Read` with `offset` and `limit`.
+  not read the file whole: `Grep` or `Read` with `offset` and `limit`. The limit alone saves nothing: agents printed
+  ten files with one `cat` and then read the saved output whole, 15 times per agent (2026-12-31). Several files at once
+  are several `Read` calls in one message.
 - First `git grep -n` or `git diff --stat`, then the needed lines. Do not print several whole files with one command.
 - Context is compacted at 400 000 tokens (`autoCompactWindow`): earlier means more frequent expensive rewrites, later
   means each call costs more.

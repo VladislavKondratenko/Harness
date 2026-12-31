@@ -14,8 +14,8 @@ def answer(identifier, *blocks, read=100):
     return {"type": "assistant", "message": {"id": identifier, "model": "m", "usage": usage, "content": list(blocks)}}
 
 
-def call(identifier, name):
-    return {"type": "tool_use", "id": identifier, "name": name}
+def call(identifier, name, **given):
+    return {"type": "tool_use", "id": identifier, "name": name, "input": given}
 
 
 class SessionUsageTests(unittest.TestCase):
@@ -50,6 +50,26 @@ class SessionUsageTests(unittest.TestCase):
     def test_oversized_agent_is_counted(self):
         usage = self.collect([answer("a", read=250_000)], "s/subagents/agent.jsonl")
         self.assertEqual((0, 1, 1), (usage.sessions, usage.agents, usage.longest["context over 200k"]))
+
+    def collect_worker(self, *calls):
+        folder = self.root / "s" / "subagents"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "agent.meta.json").write_text('{"agentType":"shop-implementer"}', encoding="utf-8")
+        return self.collect([answer("a", *calls)], "s/subagents/agent.jsonl").longest
+
+    def test_worker_without_rules_is_counted(self):
+        supplement = call("1", "Read", file_path="docs/engineering/local/code-style-csharp.md")
+        self.assertEqual(1, self.collect_worker(supplement)["that opened no rules file"])
+
+    def test_worker_with_rules_is_not_counted(self):
+        rules = call("1", "Read", file_path="docs\\engineering\\code-style-csharp.md")
+        counts = self.collect_worker(rules)
+        self.assertEqual((1, 0), (counts["that must read the rules"], counts["that opened no rules file"]))
+
+    def test_only_whole_read_of_saved_output_is_counted(self):
+        saved = "logs/tool-results/b1.txt"
+        counts = self.collect_worker(call("1", "Read", file_path=saved), call("2", "Read", file_path=saved, limit=50))
+        self.assertEqual(1, counts["whole reads of saved command output"])
 
     def test_finds_project_and_its_worktrees_only(self):
         for name in ["D--Shop", "D--Shop--claude-worktrees-a", "D--Shopping"]:

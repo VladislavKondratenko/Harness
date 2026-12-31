@@ -15,13 +15,14 @@ Run nothing that writes files, installs dependencies or talks to a DB, network o
 
 ## Procedure
 
-1. Read `docs/engineering/code-principles.md` and the rules of your language in full: C# —
+1. **Before the diff**, read `docs/engineering/code-principles.md` and the rules of your language in full: C# —
    `code-style-csharp.md`, and `architecture.md` with `services.md` by the table "What to read": every section the
    change touches; React — `code-style-react.md`; Python —
    `code-style-python.md`; Rust — `code-style-rust.md`; mobile code — `code-style-mobile.md`. For each also the
    supplement `docs/engineering/local/<name>.md`, if present. Take rules from there, not from memory; exceptions
    written in a rule are not violations. No rules file: record it in "Rule gaps" and check only `C*`.
-2. `changed-code`: start with `git diff -W <base> -- <files>`; read new files whole. `full-audit`: each file in scope
+2. `changed-code`: start with `git diff --stat <base>`, then `git diff -W <base> -- <files>` by a few files: output over
+   ~12 000 characters is saved to a file, and reading it back whole costs more. Read new files whole with `Read`. `full-audit`: each file in scope
    once. Neighboring code selectively: `Grep -n`, then `Read` with `offset`/`limit`.
 3. Do not look by eye for what a machine already catches (format, blank lines, explicit types, imports). What it
    catches is stated in "Quality gates" of the rules file. No "Gates" line, or it says "not run": write "gate not run"
@@ -120,6 +121,7 @@ Report in English.
 
 ```text
 Verdict: clean | violations
+Rules read: <files and sections>
 Findings:
 - [A3] src/.../OrderRepository.cs:42 — public method returns OrderEntity. Fix: return Order via MapToModel().
 Architecture: ok | <gist of violations in one sentence>

@@ -25,6 +25,10 @@ TOKEN_KINDS = {
 # A log holds hundreds of megabytes of request copies; other lines are dropped before JSON parsing.
 NEEDED = (b'"type":"assistant"', b'"type":"user"', b'"deferred_tools_delta"')
 BIG_RESULT = 12_000
+# Agents that must open the rules before code, and what counts as opening them; supplements in `local/` are not enough.
+RULE_READERS = re.compile(r"implementer|refactorer|reviewer")
+RULES_FILE = re.compile(r"engineering[/\\]+(?!local)[\w-]+\.md")
+SAVED_OUTPUT = re.compile(r"[/\\]tool-results[/\\]")
 
 
 @dataclass
@@ -69,12 +73,20 @@ def read_records(file: Path):
                     continue
 
 
+def agent_type(file: Path) -> str:
+    try:
+        return json.loads(file.with_suffix(".meta.json").read_text(encoding="utf-8")).get("agentType") or ""
+    except (OSError, json.JSONDecodeError):
+        return ""
+
+
 def collect_file(file: Path) -> Usage:
     usage = Usage()
     is_agent = "subagents" in file.parts
     usage.sessions, usage.agents = int(not is_agent), int(is_agent)
     # The log writes one model response as several lines with the same usage.
     messages, tools, offered = {}, {}, set()
+    has_read_rules = False
     for record in read_records(file):
         attachment = record.get("attachment") or {}
         offered.update(filter(None, map(server_of, attachment.get("addedNames") or [])))
@@ -85,6 +97,11 @@ def collect_file(file: Path) -> Usage:
         for block in content if isinstance(content, list) else []:
             if block.get("type") == "tool_use":
                 tools[block["id"]] = block["name"]
+                given = block.get("input") or {}
+                source = f"{given.get('file_path', '')} {given.get('path', '')} {given.get('command', '')}"
+                has_read_rules = has_read_rules or bool(RULES_FILE.search(source))
+                is_reread = block["name"] == "Read" and SAVED_OUTPUT.search(source) and "limit" not in given
+                usage.longest["whole reads of saved command output"] += int(bool(is_reread))
             elif block.get("type") == "tool_result":
                 tool, size = tools.get(block.get("tool_use_id"), "?"), result_size(block.get("content"))
                 usage.results[tool] += size
@@ -96,6 +113,9 @@ def collect_file(file: Path) -> Usage:
     if is_agent:
         usage.longest["over 60 calls"] += int(len(messages) > 60)
         usage.longest["context over 200k"] += int(usage.peak > 200_000)
+        is_reader = bool(RULE_READERS.search(agent_type(file)))
+        usage.longest["that must read the rules"] += int(is_reader)
+        usage.longest["that opened no rules file"] += int(is_reader and not has_read_rules)
     usage.calls.update(tools.values())
     servers = {server_of(tool) for tool in tools.values()} - {""}
     usage.offered.update(offered | servers)
@@ -117,7 +137,7 @@ def print_usage(name: str, usage: Usage, approved: list | None) -> None:
             print(f"  {model}: " + ", ".join(f"{kind} {counts[kind] / 1e6:.1f}M" for kind in TOKEN_KINDS))
     for label, count in usage.longest.items():
         if count:
-            print(f"  agents {label}: {count}")
+            print(f"  {label}: {count}" if label.startswith("whole") else f"  agents {label}: {count}")
     print("  tool output (million characters, oversized responses):")
     for tool, size in usage.results.most_common(5):
         print(f"    {tool}: {size / 1e6:.1f}, {usage.big[tool]}")

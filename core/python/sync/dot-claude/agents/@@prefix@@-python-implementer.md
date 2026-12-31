@@ -14,11 +14,16 @@ package folder, the file list, the facts read and the gate mode.
 
 ## Before the code
 
-1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
-   present: `code-style-python.md` up to "Quality gates" ("Tables and numbers" and "Model training and evaluation" —
-   only if the unit has them); `code-principles.md`, "Readability"; `architecture.md` — only the sections the brief
-   refers to.
-   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
+1. **Read the rules first, before any code. This is mandatory**, also when the brief only says "follow the rules" or
+   names a neighbour to copy: a neighbour shows the shape, not the rules, and may be older than them. Your first calls
+   are these `Read`s from `docs/engineering/`, in one message, each with the file of the same name from
+   `docs/engineering/local/`, if present:
+   - `code-style-python.md` up to "Quality gates" ("Tables and numbers" and "Model training and evaluation" only if the
+     unit has them);
+   - `code-principles.md`, section "Readability";
+   - `architecture.md`: the sections the brief refers to.
+
+   The only exception is a brief with a `file:line — Fix` list: then only the named files and the rule items by number.
 2. Rely on the "Facts read" from the brief. Read further only what is not there: existing files from your list and the
    modules you build on. Do not invent signatures, fields or environment variables.
 3. **Boundary with the rest of the system (P6).** Methods, endpoints and fields come only from `.proto` or OpenAPI. If
@@ -36,12 +41,17 @@ Everything you read stays in context and is paid for on every following call.
   empty, widen the search.
 - Read a whole file only when you change it or it is shorter than ~150 lines. For a document, first `Grep -n "^#"`.
 - Do not reread what you have read; after your own edit, only the changed range.
-- **Do not read files through Bash** (`cat`, `head`, `sed -n`). Bash is only for `uv`, gate scripts and reading from
-  `git`.
+- **Do not read files through Bash** (`cat`, `head`, `sed -n`): several files at once are several `Read` calls in one
+  message. Bash is only for `uv`, gate scripts and reading from `git`.
+- **Command output has a limit of ~12 000 characters**; anything longer is saved to a file, and reading that file back
+  costs more than the command saved. So ask for less: `git diff --stat` before `git diff`, `grep` and `tail` on long
+  output. A saved file: only `Grep` or `Read` with `offset` and `limit`, never whole.
 - Edits — `Edit`; `Write` — for a new file or when rewriting more than half. No `sed -i` or scripts for edits.
 
 ## While working
 
+- **A unit is about 40 calls.** Near that with much still left: bring the code to a state that compiles, stop and list
+  the rest in "Not done". That is a normal result: a new agent continues cheaper than you with a long context.
 - Only your stack and the files on the list: other agents work nearby. If another file is needed (`pyproject.toml`,
   `uv.lock`, a shared `conftest.py`), describe it in "Questions", do not touch it. Never touch another stack's code,
   pipelines or compose.
@@ -70,6 +80,7 @@ Everything you read stays in context and is paid for on every following call.
 ## Report (only this)
 
 ```text
+Rules read: <files and sections; or "fix list">
 Done: <what was done, by items>
 Not done: <what was not and why, or "none">
 Files changed: <paths>

@@ -70,6 +70,9 @@ itself.
 - **A unit** is related files of one language and one module (service, package, page) not overlapping other units.
   10–20 files including tests, final context ≤ ~200k. Over 25 files: split; under ~5 in the same area: merge: an agent
   start costs 60–80k.
+- **Count the work, not only the files.** New storage, domain rules, an entry point and a call to another service are
+  each a unit when each is new. A brief with more than ~8 separate requirements is two units. The guide is ~40 calls of
+  the agent; it stops there itself and returns the rest in "Not done": give that to a new agent.
 - "Hot" shared files (registrations, entry point, project and dependency files) go in one unit of the wave, or you edit
   them yourself.
 - Integration and end-to-end tests are separate units by area, with test infrastructure signatures in the facts.
@@ -102,6 +105,7 @@ Module: <service, package or application: exactly one>
 Files: <paths that may be created and changed>
 Facts read: <signatures, type and method names, decisions, example of a neighboring file>
 Do not touch: <unit boundaries>
+Rules: read them first, step 1 of your instructions; above all here: <rule numbers>
 Gates: gates allowed | no gates; artifacts folder suffix: <a, b, …>   (suffix: for parallel C# agents)
 Tests: <which to write or update>
 Design: <path to the design brief; UI… criteria mandatory>          (only for a visible change)
@@ -116,6 +120,8 @@ your own words: write the numbers.
 - Between waves and fixes selective `sh tools/gates.sh`; full `sh tools/gates.sh --full` once on the final code: after
   review and fixes, before the report (O10). No script or it does not know the language: "Quality gates" of the
   language style file.
+- **The line "Rules read" comes first in a report.** It is missing or names no rules file: the unit is not accepted;
+  the reviewer gets it with the note "written without the rules".
 - An agent's report is a claim, not proof: you run the gates. A command longer than 5 minutes you run in the background
   and yourself, not through an agent. Long output goes to a file, read with `grep` and the tail.
 - 0 errors, not a single new warning against the state before the change. Red is fixed before the next wave.

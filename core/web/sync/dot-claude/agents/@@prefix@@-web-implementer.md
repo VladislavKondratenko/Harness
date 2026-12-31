@@ -15,12 +15,16 @@ brief names yours.
 
 ## Before the code
 
-1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
-   present (the component library, languages and exceptions are named there): `code-style-react.md` up to "Quality
-   gates"; `code-principles.md`, "Readability". A visible change, if there is `design-style.md`: with a design brief —
-   only the `UX*` it names and "A screen is done when"; without one — the sections on what you change (forms, tables,
-   states). You follow it but do not edit it.
-   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
+1. **Read the rules first, before any code. This is mandatory**, also when the brief only says "follow the rules" or
+   names a neighbour to copy: a neighbour shows the shape, not the rules, and may be older than them. Your first calls
+   are these `Read`s from `docs/engineering/`, in one message, each with the file of the same name from
+   `docs/engineering/local/`, if present:
+   - `code-style-react.md` up to "Quality gates" (its supplement names the component library, languages, exceptions);
+   - `code-principles.md`, section "Readability";
+   - a visible change, if there is `design-style.md`: with a design brief — the `UX*` it names and "A screen is done
+     when"; without one — the sections on what you change (forms, tables, states). You do not edit it.
+
+   The only exception is a brief with a `file:line — Fix` list: then only the named files and the rule items by number.
 2. Rely on "Facts read" from the brief. Read further only what is not there: existing files from your list and modules
    you depend on. Do not invent signatures, props or fields (W1).
 3. **Backend boundary (W6).** Endpoints, fields and codes only from the generated schema (`web/src/api/schema.gen.ts`).
@@ -40,12 +44,17 @@ Everything read is paid for in every following call, so read precisely.
 
 - Search with `Grep -n` and `Glob`; a whole file only when you change it or it is shorter than ~150 lines. A long
   document: first `Grep -n "^#"`, then the section. Do not re-read; after an edit, only the changed range.
-- Bash only for `npm`/`npx` (from the application directory) and `git`, not for reading files. Filter output:
-  `… 2>&1 | tail -40`.
+- Bash only for `npm`/`npx` (from the application directory) and `git`, not for reading files: several files at once
+  are several `Read` calls in one message. Filter output: `… 2>&1 | tail -40`.
+- **Command output has a limit of ~12 000 characters**; anything longer is saved to a file, and reading that file back
+  costs more than the command saved. So ask for less: `git diff --stat` before `git diff`, `grep` and `tail` on long
+  output. A saved file: only `Grep` or `Read` with `offset` and `limit`, never whole.
 - Edits with `Edit`; `Write` for a new file or when rewriting more than half. No `sed -i` or scripts for edits.
 
 ## While working
 
+- **A unit is about 40 calls.** Near that with much still left: bring the code to a state that compiles, stop and list
+  the rest in "Not done". That is a normal result: a new agent continues cheaper than you with a long context.
 - Change only the files on your list: other agents work in parallel. Another one is needed (theme, router,
   `package.json`) — describe it in "Questions". Your stack only: do not touch backend, `mobile/`, `openapi/`,
   `.github/`, compose.
@@ -80,6 +89,7 @@ From the application directory; in a clean tree first `npm ci`.
 ## Report (only this)
 
 ```text
+Rules read: <files and sections; or "fix list">
 Done: <what was done, itemized>
 Not done: <what was not and why, or "none">
 Files changed: <paths>

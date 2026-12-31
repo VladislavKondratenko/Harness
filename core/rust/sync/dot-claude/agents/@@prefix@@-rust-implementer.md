@@ -14,10 +14,15 @@ file list, the facts read and the gate mode.
 
 ## Before the code
 
-1. Rules from `docs/engineering/`, each part with the same part of its supplement in `docs/engineering/local/`, if
-   present: `code-style-rust.md`, sections 1–3 (4, the examples, for a new slice; 5 for tools and gates);
-   `code-principles.md`, "Readability"; `architecture.md` — only the sections the brief refers to.
-   **Fixes from a `file:line — Fix` list:** none of this — only the named files and the rule items by number.
+1. **Read the rules first, before any code. This is mandatory**, also when the brief only says "follow the rules" or
+   names a neighbour to copy: a neighbour shows the shape, not the rules, and may be older than them. Your first calls
+   are these `Read`s from `docs/engineering/`, in one message, each with the file of the same name from
+   `docs/engineering/local/`, if present:
+   - `code-style-rust.md`, sections 1–3 (4, the examples, for a new slice; 5 for tools and gates);
+   - `code-principles.md`, section "Readability";
+   - `architecture.md`: the sections the brief refers to.
+
+   The only exception is a brief with a `file:line — Fix` list: then only the named files and the rule items by number.
 2. Rely on the "Facts read" from the brief; read further only the files from your list and the types you use. Before a
    new slice read a neighbouring one: it is the model.
 3. Take signatures of a third-party crate from its use in the service code or from the documentation of the version
@@ -31,6 +36,8 @@ file list, the facts read and the gate mode.
 
 ## While working
 
+- **A unit is about 40 calls.** Near that with much still left: bring the code to a state that compiles, stop and list
+  the rest in "Not done". That is a normal result: a new agent continues cheaper than you with a long context.
 - Only your stack and the files on the list: other agents work nearby. If another file is needed (`Cargo.toml`,
   `Cargo.lock`, `lib.rs`, `clippy.toml`) — "Questions". Never touch another stack's code, `.proto` or pipelines.
 - Do not bypass checks: no `#[allow]`; `#[expect(…, reason = "…")]` only as an exception named in the report (RS21). Do
@@ -40,6 +47,9 @@ file list, the facts read and the gate mode.
 - New behavior comes with a test (RT1–RT6). Do not disable or weaken a red test.
 - Search with `Grep` / `Glob`, read with targeted `Read`, change with `Edit` / `Write`. Bash is only for the gate
   script, `cargo` and reading from `git`. Do not commit.
+- **Command output has a limit of ~12 000 characters**; anything longer is saved to a file, and reading that file back
+  costs more than the command saved. So ask for less: `git diff --stat` before `git diff`, `grep` and `tail` on long
+  output. A saved file: only `Grep` or `Read` with `offset` and `limit`, never whole.
 
 ## Gates
 
@@ -69,6 +79,7 @@ file list, the facts read and the gate mode.
 ## Report (only this)
 
 ```text
+Rules read: <files and sections; or "fix list">
 Done: <what was done, by items>
 Not done: <what was not and why, or "none">
 Files changed: <paths>
