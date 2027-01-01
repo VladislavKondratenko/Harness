@@ -31,7 +31,7 @@ The limits are guidelines from measurements, not a law. Rules for project agents
 | **Language** | what agents read is English: the same rules take 18% fewer tokens than in Ukrainian (Opus, 2026-12-30) | Ukrainian text in rules or skills |
 | **Rules an agent reads** | the language style always, architecture by the table "What to read": a C# implementer starts with 14–21k tokens of rules instead of 35k (Opus, 2026-12-30) | an agent is told to read a rules file "in full"; "agents that opened no rules file" is not near zero: a softer text saved tokens because 16 of 25 implementers skipped the rules (2026-12-31) |
 | **MCP and tools** | only those approved for the project | a server is available but has zero calls |
-| **Repeated work** | full gates once before the report and once after the merge | every agent runs the same tests |
+| **Repeated work** | quick gates for a merge where a full run goes every night, otherwise full ones once before the report and once after the merge (`O10`) | every agent runs the same tests |
 
 ## 1. Measure
 

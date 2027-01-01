@@ -145,7 +145,7 @@ This is an exception to O10: behaviour change is looked for right away. `@@prefi
 change of behaviour and names that are longer but not clearer.
 
 Fixes go to the same agent via `SendMessage` within O9, otherwise to a new one with a `file:line — Fix` list. After the
-fixes — selective `sh tools/gates.sh`, and `verify` at the end of the wave.
+fixes — quick `sh tools/gates.sh`, and `verify` at the end of the wave.
 
 ## 8. After a wave
 

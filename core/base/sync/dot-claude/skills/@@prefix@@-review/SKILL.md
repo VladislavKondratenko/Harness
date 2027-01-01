@@ -25,7 +25,7 @@ $ARGUMENTS
 - Mobile code goes to the `@@prefix@@-mobile-reviewer` agent, if present; the rest to `@@prefix@@-reviewer`.
 
 Gates first: the reviewer looks for what the machine does not see. If they have not yet run for this code state, run
-selective `sh tools/gates.sh` yourself (no script: "Quality gates" of the language style file), and add red to the
+quick `sh tools/gates.sh` yourself (no script: "Quality gates" of the language style file), and add red to the
 report.
 
 ## 2. Launch
@@ -51,6 +51,6 @@ only that part to a separate reviewer. Do not pass your own assumptions about vi
   `W6`, `W12`, `W32`, `W33`), tests, the rest.
 - Without `--fix`: show the report and ask whether to fix.
 - With `--fix`: fix small ones yourself, the rest to a new implementer of the matching language: up to ~15 lines
-  `file:line — Fix` per agent, without rereading the module (O9). Selective gates between fixes, `sh tools/gates.sh
+  `file:line — Fix` per agent, without rereading the module (O9). Quick gates between fixes, `sh tools/gates.sh
   --full` once at the end. Repeat review only of affected files and only if there were findings about architecture,
   security or wrong behavior.

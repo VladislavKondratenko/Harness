@@ -42,8 +42,8 @@ service>.
 
 From the repository root, in Git Bash:
 
-- `sh tools/gates.sh`: selective: parts touched by changes since `@@branch@@`;
-- `sh tools/gates.sh --full`: full. "Gates are green" in a report is only about them.
+- `sh tools/gates.sh`: quick: parts touched by changes since `@@branch@@`;
+- `sh tools/gates.sh --full`: full. When they are needed: `O10`. A report says which of the two was green.
 
 ## How to work with code
 

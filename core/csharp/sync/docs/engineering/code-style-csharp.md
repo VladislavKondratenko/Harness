@@ -204,7 +204,7 @@ Rules about EF Core, SQL, gRPC and web applications apply where the project has 
    `NU19xx` do not count). Without `--no-incremental` the `IDE*` style warnings are not shown for unchanged projects.
    The `.editorconfig` rules have `error` level: an `IDE*` style violation breaks the build. In Debug warnings are
    errors (`TreatWarningsAsErrors` in `Directory.Build.props`), so a project with a warning leaves no "up-to-date"
-   output and selective gates may build incrementally. Full gates and CI use `--no-incremental`.
+   output and quick gates may build incrementally. Full gates and CI use `--no-incremental`.
 2. `dotnet test` for the affected test projects — green, together with the tests on real services
    (`@@PREFIX@@_REQUIRE_SERVICE_TESTS=1`, so that a skip due to an unset address does not hide a failure).
 3. `sh tools/check-structure.sh --summary` — A2 and S3 at 0.
@@ -213,7 +213,7 @@ Rules about EF Core, SQL, gRPC and web applications apply where the project has 
 5. Review by the reviewer agent — no `A*`/`S*`/`T*` violations in the changed code.
 6. Documentation is updated per A12; changed `.md` files pass `tools/check_markdown.py`.
 
-Steps 1–4 in one call — `sh tools/gates.sh --full`; when full and when selective — O10. What the repository does not yet
+Steps 1–4 in one call — `sh tools/gates.sh --full`; when full and when quick — O10. What the repository does not yet
 have, the script skips with an explicit line — that is not "passed". The style tool itself changed — also
 `dotnet test tools/CSharpStyleCheck.Tests`. A part of the repository with its own solution (`services/<service>/`) goes
 through the same steps separately: its own solution, `sh tools/check-structure.sh <folder>` and that folder's `src`,

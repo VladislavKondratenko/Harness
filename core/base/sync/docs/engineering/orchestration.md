@@ -269,14 +269,21 @@ A Sonnet sub-session that failed twice is restarted on the coordinator's model (
   unchecked code. Complex logic (O5, review on Opus) always after its wave.
 - A small feature without a new domain rule: only a decision log entry, no separate step document.
 
-**Gates.** Order: selective during work → review → fixes → full once on the final code.
+**Gates: quick and full** (2027-01-01).
 
-- `sh tools/gates.sh` is **selective**: only the parts touched by changes since `@@branch@@`. During work and between
-  review fixes.
-- `sh tools/gates.sh --full` is **full**: in a sub-session once before the report, after review fixes; in the
-  coordinator once after merging a batch of ready branches.
-- "Gates are green" in a report is only about full ones. What the script skipped is called skipped in the report, not
-  green.
+- **Quick**, `sh tools/gates.sh`: build, style, structure, documents and only the test suites of the parts touched since
+  `@@branch@@`. The aim is 10 minutes. They run during work and between review fixes.
+- **Full**, `sh tools/gates.sh --full`: everything. Long end-to-end suites belong only here.
+- **When quick ones are enough for a merge into `@@branch@@`:** the project has a full run **every night** on
+  `@@branch@@`, and a merge there releases nothing. The supplement says so and names who or what starts the night run.
+  Then the report and the check after a merge need only quick gates; the full ones run at night and always before a
+  release. What is red in the morning is fixed first, before new work. The price is accepted knowingly: a defect only
+  the full run sees may live in `@@branch@@` until morning.
+- **Otherwise** full gates run once in a sub-session before the report, after review fixes, and once in the coordinator
+  after merging a batch of ready branches. A night run that did not happen means this case too.
+- **A report names which gates were green**, quick or full, and what was left out or skipped: that is not green.
+- **How to make them faster, without checking less:** independent steps side by side; test databases and the broker in
+  memory (`tmpfs`); one lock with a queue for all sessions of the machine; after a failure, repeat only what was red.
 
 **A sub-session report** follows a list, not a length: branch and commits; every visible change; gates result (or "not
 run: reason"); what needs the user's word; assumptions; what failed or was not checked; questions. The course of work
@@ -321,7 +328,7 @@ Never print passwords and keys. Do not touch Docker resources of other projects.
 1. Start with a brief (`initiation: user_asked`, `use_worktree: true`, `source_branch` per `G4`): work in own worktree,
    commits to own branch.
 2. A report is not proof: the coordinator reads the diff selectively, merges `--no-ff` into its task branch (`G4`),
-   runs full gates on the merged code, checks a visible change on the running application. Only then "done".
+   runs the gates O10 asks for on the merged code, checks a visible change on the running application. Only then "done".
 3. **Archive right after merge and check**, not "sometime later": when the branch is merged
    (`git merge-base --is-ancestor <branch> HEAD`) and the sub-session holds no long run. Do not archive a branch with
    unmerged work. Archiving gets a line in the report to the user; if the tool does not allow it, a line that the

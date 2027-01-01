@@ -41,7 +41,7 @@ migrations, CI, nothing). If it is not written, ask the user before the first pu
 
 - **G5. On the user's word.** The word «зливай» ("merge") allows merging this branch, pushing `@@branch@@` and
   deleting the branch per G9. No PR is needed for this. The user may record standing consent in the project supplement.
-- **G6. Checks first**: `sh tools/gates.sh --full` on the branch with `@@branch@@` pulled in; if only documents
+- **G6. Checks first**: `sh tools/gates.sh --full` (or quick ones, if O10 allows it here) on the branch with `@@branch@@` pulled in; if only documents
   changed, `python tools/check_markdown.py` is enough. Name to the user what cannot be run on this computer (no SDK or
   Docker). If CI checks this part on a PR, propose a PR.
 - **G7. Order.** Always `--no-ff`: history shows what arrived together.
@@ -49,7 +49,7 @@ migrations, CI, nothing). If it is not written, ask the user before the first pu
   ```sh
   git fetch --prune origin
   git merge origin/@@branch@@              # in the task branch; conflict: G8
-  sh tools/gates.sh --full
+  sh tools/gates.sh --full                 # or quick: G6
   git switch @@branch@@
   git merge --ff-only origin/@@branch@@
   git merge --no-ff feature/order-history
@@ -79,7 +79,7 @@ migrations, CI, nothing). If it is not written, ask the user before the first pu
 
 - **G12. A release goes only through a PR** from the working branch into `main` and only when the user directly said
   to release. There is no direct push to `main` then. If there are several people, they agree on a release among
-  themselves: the chat does not assume another's consent but asks the user about it.
+  themselves: the chat does not assume another's consent but asks the user about it. Before it, always full gates (O10).
 - **G13. Only the coordinator chat merges and pushes into `main`.** Before that, check the account:
   `gh api user --jq .login` against the owner from `git remote get-url origin` (case does not matter). Not the owner or
   the account is unknown: warn the user what exactly the push will trigger (project supplement) and that everyone will

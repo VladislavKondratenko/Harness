@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Quality gates in one call: selective — by changes since the branch @@branch@@, full — with `--full`.
+# Quality gates in one call: quick — by changes since the branch @@branch@@, full — with `--full`.
 # Skeleton from Harness: the file belongs to the project, add your parts in the marked places.
 # Run from the repository or worktree root in Git Bash:
 #   sh tools/gates.sh                 — only gates of the parts the changes touched (branch commits, uncommitted and new
@@ -172,7 +172,8 @@ if [ "$dotnet" = 1 ] && has_files '*.csproj'; then
     elif [ "$build_ok" != 1 ]; then
       skip tests "the build is red"
     else
-      # Always all tests. If the solution grows, choose here only the test projects affected.
+      # Always all tests. If the solution grows, quick gates choose here only the test projects the changes reach, and
+      # long end-to-end suites stay for --full (O10).
       step tests dotnet test "$solution" --no-build
     fi
   fi
@@ -271,7 +272,7 @@ fi
 if [ "$steps" = 0 ]; then
   echo "No step was run — this is not \"green\"."
 elif [ "$full" != 1 ]; then
-  echo "Selective gates: no red steps. \"Gates are green\" is said only about full ones (--full)."
+  echo "Quick gates are green; skipped: ${skipped:-nothing}. Not run: what the changes did not touch (--full runs all)."
 elif [ -n "$skipped" ]; then
   echo "Full gates are green, but skipped: $skipped."
 else

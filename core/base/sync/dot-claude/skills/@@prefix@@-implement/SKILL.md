@@ -117,8 +117,8 @@ your own words: write the numbers.
 
 ## 6. Wave gates
 
-- Between waves and fixes selective `sh tools/gates.sh`; full `sh tools/gates.sh --full` once on the final code: after
-  review and fixes, before the report (O10). No script or it does not know the language: "Quality gates" of the
+- Between waves and fixes quick `sh tools/gates.sh`. On the final code, after review and fixes, before the report: full
+  `sh tools/gates.sh --full`, or quick ones where the project has a full run every night (O10). No script or it does not know the language: "Quality gates" of the
   language style file.
 - **The line "Rules read" comes first in a report.** It is missing or names no rules file: the unit is not accepted;
   the reviewer gets it with the note "written without the rules".
@@ -127,7 +127,7 @@ your own words: write the numbers.
 - 0 errors, not a single new warning against the state before the change. Red is fixed before the next wave.
 - Do not weaken configurations, rules or tests to pass gates; do not blindly update a generated file if the contract
   did not change.
-- "Gates are green" is only about full ones. Call what was skipped or not run exactly that.
+- Say which gates were green, quick or full (O10). Call what was skipped or not run exactly that.
 
 ## 7. Review
 
@@ -137,8 +137,8 @@ your own words: write the numbers.
 - **Fixes:** `SendMessage` to the same implementer only within O9 limits (context, number of findings, live cache).
   Otherwise a new implementer of the same language: up to ~15 lines `file:line — Fix`, names of affected types and "do
   not read the module whole" (O9). Do not reuse an agent for the next wave.
-- After fixes, selective gates. Repeat review only of affected files and only if there were findings about
-  architecture, security or wrong behavior. Then full gates; red fixed: run them again.
+- After fixes, quick gates. Repeat review only of affected files and only if there were findings about
+  architecture, security or wrong behavior. Then the final gates of section 6; red fixed: run them again.
 - A reviewer's "Design notes" are System Design questions: do not decide them yourself, pass them to the user in the
   report.
 - Violations in old code the change did not touch: do not touch, only name them in the report.
@@ -168,5 +168,5 @@ The steps are the same, differences:
 
 ## 10. Report
 
-Briefly: what was done, which files, full gates result and what was skipped in them, what remains, questions to the
+Briefly: what was done, which files, which gates ran (quick or full), their result and what was skipped in them, what remains, questions to the
 user. Do not call the task done if any gate is red or was not run.

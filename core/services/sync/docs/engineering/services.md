@@ -251,6 +251,23 @@ mixed in one project.
   is a database backup. The user's consent to the release is also consent to the migrations, so an irreversible
   migration is named to them separately.
 
+**Images for a local stand** (2027-01-01). Two ways of building, one Dockerfile:
+
+- **Release: everything inside Docker**, in CI. The SDK is the one of the image.
+- **Local stand: this computer compiles, Docker only packs.** `sh tools/build-images.sh --changed`: one
+  `dotnet publish` for all changed services and one build of the site, so a shared library is compiled once. The release
+  Dockerfile stays the same, only its stage `build` is replaced by the compiled files: the entry point, the user, the
+  ports and the check cannot drift from the server. Measured on a solution of 19 images: 7 minutes for 6 services with
+  the site and migrations, 2 when nothing changed.
+- **Never release an image built locally:** another SDK compiled it. Rust and Python are built by Docker in both cases.
+- For this the Dockerfile has a stage named `build`, and the last stage takes its files from `/app` (service),
+  `/repo/web/<output folder>` (site), `/bundles` (migrations). Targets are in `docker-bake.hcl`, the rest in
+  `tools/build-images.local.sh`. A bundle of migrations is made again only after a change in `Data/` of its project.
+- **The stand is updated by one command** of the project (its name is in the supplement): build what changed, apply
+  migrations, recreate only the containers whose image changed. Data stay, and so does the choice between a fake and a
+  paid external service: an update never turns the paid one on. Erasing data is a separate command that touches only the
+  Docker project of this stand.
+
 ## A15. Telemetry
 
 - .NET writes structured JSON logs. **Trace ID is in every line** written during a request or event: one search shows

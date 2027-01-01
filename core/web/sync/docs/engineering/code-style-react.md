@@ -250,7 +250,7 @@ All together, from the root: `sh tools/web-gates.sh --full` (another application
 Individually, from the `web/` directory:
 
 1. `npm run format:check` — the formatter, check without changes.
-2. `npm run lint` — ESLint with `react-hooks`, no warnings. Selective gates use the ESLint cache; it does not see that a
+2. `npm run lint` — ESLint with `react-hooks`, no warnings. Quick gates use the ESLint cache; it does not see that a
    type change in one file changes a verdict in another, so full gates and CI run without the cache.
 3. `npm run typecheck` — no errors.
 4. `npm run check:structure` — `node ../tools/check-web-structure.mjs` (W30 and part of W4), no violations.
@@ -262,8 +262,8 @@ Individually, from the `web/` directory:
 8. `npm run gates:extra` — additional project checks, if there is such a script.
 9. Review — no violations of `C*` / `W*` / `WT*` in the changed code; diff without unrelated changes or dead code.
 
-Between fixes, selective: `sh tools/web-gates.sh --changed <ref>` (ESLint with cache, Vitest only for what is affected).
-Full gates run once before the report and after a merge; "gates are green" refers only to them (O10). Gates that were
+Between fixes, quick: `sh tools/web-gates.sh --changed <ref>` (ESLint with cache, Vitest only for what is affected).
+When full gates run and when quick ones are enough: O10; the report says which were green. Gates that were
 not run or failed are not called passed: the report has the command, result, blockers and remaining risks. CI repeats
 steps 1–8.
 
